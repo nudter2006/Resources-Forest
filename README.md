@@ -10,17 +10,17 @@
 
 | 分类 | GitHub | Gitee |
 |---|---|---|
-| 📚 公共基础课 — 思政 | [→ 打开](https://github.com/nduter/gong-gong-ji-chu-ke_si-zheng) | — |
-| 📚 公共基础课 — 工科/理科 | [→ 打开](https://github.com/nduter/gong-gong-ji-chu-ke-gong-ke-li-ke) | — |
-| 🚀 空天与力学 | [→ 打开](https://github.com/nduter/ResourcesForest-kong-tian) | — |
-| 🧠 智能科学 | [→ 打开](https://github.com/nduter/RForest-zhi-neng-ke-xue) | — |
-| 🔬 理学院 | [→ 打开](https://github.com/nduter/RForest-li-xue-yuan) | — |
-| 🏆 学科竞赛 | [→ 打开](https://github.com/geekChen01/xue-ke-jing-sai) | [→ 打开](https://gitee.com/OpenSourceWalker/xue-ke-jing-sai) |
-| 🖥️ 计算机 | [→ 打开](https://github.com/geekChen01/cs-resources) | [→ 打开](https://gitee.com/OpenSourceWalker/cs-resources) |
+| 📚 公共基础课 — 思政 | [→ 打开](https://github.com/nudter2006/gong-gong-ji-chu-ke_si-zheng) | — |
+| 📚 公共基础课 — 工科/理科 | [→ 打开](https://github.com/nudter2006/gong-gong-ji-chu-ke-gong-ke-li-ke) | — |
+| 🚀 空天与力学 | [→ 打开](https://github.com/nudter2006/RForest_kong-tian) | — |
+| 🧠 智能科学 | [→ 打开](https://github.com/nudter2006/RForest-zhi-neng-ke-xue) | — |
+| 🔬 理学院 | [→ 打开](https://github.com/nudter2006/RForest-li-xue-yuan) | — |
+| 🏆 学科竞赛 | [→ 打开](https://github.com/geekChen01/RForest_xue-ke-jing-sai) | [→ 打开](https://gitee.com/OpenSourceWalker/xue-ke-jing-sai) |
+| 🖥️ 计算机 | [→ 打开](https://github.com/geekChen01/RForest_cs-resources) | [→ 打开](https://gitee.com/OpenSourceWalker/cs-resources) |
 
 ## 🌐 导航站
 
-不想在 7 个仓库之间来回翻目录？用 **[资源森林导航站](https://geekchen01.github.io/Resources-Forest/)**：一页汇总全部子仓库、课程与文件，可按课程 / 文件名 / 年份搜索（如「2019 真题」），课程页按年份筛选试卷，一键切换 GitHub / Gitee 镜像与下载加速前缀，支持深色模式与手机。
+不想在 7 个仓库之间来回翻目录？用 **[资源森林导航站](https://nudter2006.github.io/Resources-Forest/)**：一页汇总全部子仓库、课程与文件，可按课程 / 文件名 / 年份搜索（如「2019 真题」），课程页按年份筛选试卷，一键切换 GitHub / Gitee 镜像与下载加速前缀，支持深色模式与手机。
 
 离线版：下载本仓库的 [`docs/index.html`](docs/index.html) 双击即可打开——单文件、无需网络、无需服务器。
 
@@ -114,7 +114,7 @@
 
 mm: RForest_ndut
 
-[→ 打开 GitHub 仓库](https://github.com/nduter/gong-gong-ji-chu-ke_si-zheng)
+[→ 打开 GitHub 仓库](https://github.com/nudter2006/gong-gong-ji-chu-ke_si-zheng)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -147,7 +147,7 @@ mm: RForest_ndut
 </details>
 
 ### 2. 📚 公共基础课 — 工科/理科
-[→ 打开 GitHub 仓库](https://github.com/nduter/gong-gong-ji-chu-ke-gong-ke-li-ke)
+[→ 打开 GitHub 仓库](https://github.com/nudter2006/gong-gong-ji-chu-ke-gong-ke-li-ke)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -192,7 +192,7 @@ mm: RForest_ndut
 </details>
 
 ### 3. 🚀 空天与力学
-[→ 打开 GitHub 仓库](https://github.com/nduter/ResourcesForest-kong-tian)
+[→ 打开 GitHub 仓库](https://github.com/nudter2006/RForest_kong-tian)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -219,7 +219,7 @@ mm: RForest_ndut
 </details>
 
 ### 4. 🧠 智能科学
-[→ 打开 GitHub 仓库](https://github.com/nduter/RForest-zhi-neng-ke-xue)
+[→ 打开 GitHub 仓库](https://github.com/nudter2006/RForest-zhi-neng-ke-xue)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -244,7 +244,7 @@ mm: RForest_ndut
 </details>
 
 ### 5. 🔬 理学院
-[→ 打开 GitHub 仓库](https://github.com/nduter/RForest-li-xue-yuan)
+[→ 打开 GitHub 仓库](https://github.com/nudter2006/RForest-li-xue-yuan)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -258,7 +258,7 @@ mm: RForest_ndut
 </details>
 
 ### 6. 🏆 学科竞赛
-[→ 打开 GitHub 仓库](https://github.com/geekChen01/xue-ke-jing-sai) ｜ [→ 打开 Gitee 仓库](https://gitee.com/OpenSourceWalker/xue-ke-jing-sai)
+[→ 打开 GitHub 仓库](https://github.com/geekChen01/RForest_xue-ke-jing-sai) ｜ [→ 打开 Gitee 仓库](https://gitee.com/OpenSourceWalker/xue-ke-jing-sai)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>
@@ -288,7 +288,7 @@ mm: RForest_ndut
 </details>
 
 ### 7. 🖥️ 计算机
-[→ 打开 GitHub 仓库](https://github.com/geekChen01/cs-resources) ｜ [→ 打开 Gitee 仓库](https://gitee.com/OpenSourceWalker/cs-resources)
+[→ 打开 GitHub 仓库](https://github.com/geekChen01/RForest_cs-resources) ｜ [→ 打开 Gitee 仓库](https://gitee.com/OpenSourceWalker/cs-resources)
 
 <details>
 <summary>📂 目录树（点击展开）</summary>

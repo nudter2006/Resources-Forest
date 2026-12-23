@@ -23,25 +23,25 @@
       {
         "title": "你有学习资料？",
         "text": "Fork 对应的子仓库，提交 Pull Request；内容应公开，且不含教师个人信息。",
-        "href": "https://github.com/geekChen01/Resources-Forest"
+        "href": "https://github.com/nudter2006/Resources-Forest"
       },
       {
         "title": "你需要资料？",
         "text": "在本站搜索或浏览目录；仍然找不到，就在 Issue 留言。",
-        "href": "https://github.com/geekChen01/Resources-Forest/issues"
+        "href": "https://github.com/nudter2006/Resources-Forest/issues"
       },
       {
         "title": "你有想法或经验？",
         "text": "课程、比赛的个人心得，可署名也可匿名——让后人记得并延续你的传奇。",
-        "href": "https://github.com/geekChen01/Resources-Forest/issues"
+        "href": "https://github.com/nudter2006/Resources-Forest/issues"
       },
       {
         "title": "你在其他学校？",
         "text": "Fork 建分支，互链——让每所学校都有自己的资源森林。",
-        "href": "https://github.com/geekChen01/Resources-Forest/fork"
+        "href": "https://github.com/nudter2006/Resources-Forest/fork"
       }
     ],
-    "issueUrl": "https://github.com/geekChen01/Resources-Forest/issues"
+    "issueUrl": "https://github.com/nudter2006/Resources-Forest/issues"
   },
   "contributors": [
     { "name": "geekChen", "initial": "G", "role": "创始人 · 数学与物理 / 计科" },

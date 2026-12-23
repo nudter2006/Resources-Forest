@@ -361,7 +361,7 @@
     if (D.site && D.site.contributors && D.site.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
     if (D.site && D.site.recommendations && D.site.recommendations.length) h += sectionHead('', '推荐阅读') + recommendationsHtml();
     h += '<div class="prose"><h2>🌐 关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）。本页可离线打开、无需网络；资源更新后请以仓库为准。</p>' +
-      '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/geekChen01/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
+      '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
     return h;
   }
   function viewNotFound() {
