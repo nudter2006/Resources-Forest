@@ -1,0 +1,67 @@
+{
+  "_comment": "资源森林 · 仓库清单（单一事实来源）。tools/gen_nav.py 与 tools/site/build.py 均读取此文件。顺序即各处导航的展示顺序。",
+  "root": {
+    "name": "资源森林 RForest",
+    "github": "https://github.com/geekChen01/Resources-Forest",
+    "gitee": "https://gitee.com/OpenSourceWalker/Resources-Forest",
+    "site": "https://geekchen01.github.io/Resources-Forest/"
+  },
+  "repos": [
+    {
+      "id": "si-zheng",
+      "emoji": "📚",
+      "name": "公共基础课 — 思政",
+      "github": "https://github.com/nduter/gong-gong-ji-chu-ke_si-zheng",
+      "gitee": null,
+      "dir": "公共基础课-思政"
+    },
+    {
+      "id": "gong-ke-li-ke",
+      "emoji": "📚",
+      "name": "公共基础课 — 工科/理科",
+      "github": "https://github.com/nduter/gong-gong-ji-chu-ke-gong-ke-li-ke",
+      "gitee": null,
+      "dir": "RForest_gong-gong-ji-chu-ke-gong-ke-li-ke"
+    },
+    {
+      "id": "kong-tian",
+      "emoji": "🚀",
+      "name": "空天与力学",
+      "github": "https://github.com/nduter/ResourcesForest-kong-tian",
+      "gitee": null,
+      "dir": "RForest_kong-tian"
+    },
+    {
+      "id": "zhi-neng-ke-xue",
+      "emoji": "🧠",
+      "name": "智能科学",
+      "github": "https://github.com/nduter/RForest-zhi-neng-ke-xue",
+      "gitee": null,
+      "dir": "RForest_zhi-neng-ke-xue"
+    },
+    {
+      "id": "li-xue-yuan",
+      "emoji": "🔬",
+      "name": "理学院",
+      "github": "https://github.com/nduter/RForest-li-xue-yuan",
+      "gitee": null,
+      "dir": "RForest_li-xue-yuan"
+    },
+    {
+      "id": "xue-ke-jing-sai",
+      "emoji": "🏆",
+      "name": "学科竞赛",
+      "github": "https://github.com/geekChen01/xue-ke-jing-sai",
+      "gitee": "https://gitee.com/OpenSourceWalker/xue-ke-jing-sai",
+      "dir": "RForest_xue-ke-jing-sai"
+    },
+    {
+      "id": "cs",
+      "emoji": "🖥️",
+      "name": "计算机",
+      "github": "https://github.com/geekChen01/cs-resources",
+      "gitee": "https://gitee.com/OpenSourceWalker/cs-resources",
+      "dir": "RForest_cs-resources"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "_comment": "站点层文案：首页宣言 / 理念 / 参与方式 / 贡献者 / 推荐阅读。由 tools/site/build.py 读取并内联进 docs/index.html；改这里即可，无需动代码。",
+  "slogan": "减少考试消耗，\n把时间还给自己。",
+  "lead": "充足的自支配时间，往往会催生自觉性。考试不该是全部——这是我们的起点。",
+  "principles": [
+    {
+      "title": "考试不该是全部",
+      "text": "大学前，应试教育的模式重复了 12 年。在本科，它还可能继续 4 年。但费心于应试教育的学生，胜任不了大型项目的总工。"
+    },
+    {
+      "title": "培养方案是大锅饭",
+      "text": "制定几千人的计划时，不可能实现每个人的精细化培养。个人的方案必然要自己去探索——学校提供的是平台，不是天花板。"
+    },
+    {
+      "title": "知识是表，思维是实",
+      "text": "书本教给你的知识注定滞后——任何一本书从著书、修订到发布，周期起步就是两三年。但几百年来成型的学科体系，价值在于思维训练：用最少的时间，获得最好的训练。"
+    }
+  ],
+  "quote": "只要不是在费尽心思应付完课业后疲惫却又无可选择地玩着手机，那我们的初心就已实现。",
+  "join": {
+    "intro": "我们不是在做一个资源合集。我们在寻找一群人——相信自由时间比刷题更有价值的人。",
+    "steps": [
+      {
+        "title": "你有学习资料？",
+        "text": "Fork 对应的子仓库，提交 Pull Request；内容应公开，且不含教师个人信息。",
+        "href": "https://github.com/geekChen01/Resources-Forest"
+      },
+      {
+        "title": "你需要资料？",
+        "text": "在本站搜索或浏览目录；仍然找不到，就在 Issue 留言。",
+        "href": "https://github.com/geekChen01/Resources-Forest/issues"
+      },
+      {
+        "title": "你有想法或经验？",
+        "text": "课程、比赛的个人心得，可署名也可匿名——让后人记得并延续你的传奇。",
+        "href": "https://github.com/geekChen01/Resources-Forest/issues"
+      },
+      {
+        "title": "你在其他学校？",
+        "text": "Fork 建分支，互链——让每所学校都有自己的资源森林。",
+        "href": "https://github.com/geekChen01/Resources-Forest/fork"
+      }
+    ],
+    "issueUrl": "https://github.com/geekChen01/Resources-Forest/issues"
+  },
+  "contributors": [
+    { "name": "geekChen", "initial": "G", "role": "创始人 · 数学与物理 / 计科" },
+    { "name": "Truman", "initial": "T", "role": "智能科学" },
+    { "name": "带吴钩", "initial": "吴", "role": "空天与力学" }
+  ],
+  "recommendations": [
+    {
+      "title": "上海交通大学生存手册",
+      "text": "“国内绝大部分大学的本科教学，不是濒临崩溃，而是早已崩溃。”",
+      "url": "https://survivesjtu.gitbook.io/survivesjtumanual"
+    },
+    {
+      "title": "OpenDA 项目",
+      "text": "如何让教育更平等地惠及更多人——A dream worth fighting for.",
+      "url": "https://open-da.github.io/OpenDA-Wiki/preface/"
+    },
+    {
+      "title": "科技爱好者周刊",
+      "text": "阮一峰每周五发布，记录值得分享的科技内容。",
+      "url": "https://github.com/ruanyf/weekly"
+    }
+  ],
+  "og": {
+    "title": "NUDT 资源森林 — 减少考试消耗，把时间还给自己",
+    "description": "国防科技大学课程学习资源索引：历年真题、练习题、课件，7 个学科仓库，支持离线检索与 Gitee 镜像下载。"
+  },
+  "analytics": {
+    "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码或 Umami website id。none 或留空时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV，并把每个「下载 ↓」点击记为 download 事件（含文件路径）。",
+    "provider": "none",
+    "code": ""
+  }
+}

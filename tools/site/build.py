@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+build.py — 资源森林导航站构建器（零依赖，仅 Python 3 标准库）。
+
+用法：
+    python tools/site/build.py                 生成 docs/index.html
+    python tools/site/build.py --out 其他.html  指定输出路径
+
+输入：
+    nav/repos.json        仓库清单（与 tools/gen_nav.py 共用的单一事实来源）
+    nav/site.json         站点层文案：口号 / 理念 / 参与方式 / 贡献者 / 推荐阅读 / 分享标签
+    repos/<dir>/          各子仓库的本地克隆 —— 只统计 git 已跟踪的文件，保证链接在远端真实存在
+    README.md             总仓库 README —— 渲染为"关于"页（序言 / 版本时间线 / 认知分享 / 贡献指南 / 组织结构）
+输出：
+    docs/index.html       单文件站点：HTML + CSS + JS + 全部数据内联。
+                          * 可直接双击打开（file://），无需服务器与网络
+                          * 可直接发布到 GitHub Pages（Settings → Pages → Deploy from a branch → main → /docs）
+
+子仓库有更新后，重新运行本脚本即可。
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+ROOT = Path(__file__).resolve().parents[2]
+REPOS_DIR = ROOT / "repos"
+REGISTRY = ROOT / "nav" / "repos.json"
+SITE_DIR = Path(__file__).resolve().parent
+MAIN_README = ROOT / "README.md"
+
+# 不纳入站点文件的仓库根目录文件 / 前缀
+EXCLUDE_TOP_FILES = {"README.md", "LICENSE", ".gitignore"}
+EXCLUDE_PREFIXES = (".github/", ".vscode/", ".idea/")
+
+EXAM_RE = re.compile(r"真题|试题|试卷|样卷|模拟卷|考卷")
+YEAR_RE = re.compile(r"(?:19|20)\d{2}")
+ABOUT_SECTIONS = ("版本时间线", "认知分享", "贡献指南", "统一组织结构")
+
+
+# ====================================================================== git / 文件系统
+def git(repo_dir: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True, check=True).stdout.decode("utf-8")
+
+
+def tracked_files(repo_dir: Path) -> list[str]:
+    out = git(repo_dir, "ls-files", "-z")
+    return [f for f in out.split("\0") if f and f not in EXCLUDE_TOP_FILES and not f.startswith(EXCLUDE_PREFIXES)]
+
+
+def owner_repo(url: str) -> tuple[str, str]:
+    m = re.match(r"^https?://[^/]+/([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    if not m:
+        raise SystemExit(f"无法解析仓库地址: {url}")
+    return m.group(1), m.group(2)
+
+
+# ====================================================================== 轻量 Markdown → HTML
+_CODE = re.compile(r"`([^`\n]+)`")
+_IMG = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+_LINK = re.compile(r"\[([^\]]+)\]\(([^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)")  # 严格：目标不含空白
+# 宽松：相对路径目标允许空格与一层成对括号（README 里常见 "./历年真题/2007春（九院05级 5-2.5-6）A.doc"）
+_LINK_REL = re.compile(r"\[((?:[^\[\]]|\[[^\]]*\])*)\]\(((?:\.{1,2}/|/)[^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)")
+# CommonMark 尖括号形式：[text](<./带 空格.pdf>)（_inline 已先做 HTML 转义，故匹配 &lt; &gt;）
+_LINK_ANGLE = re.compile(r"\[((?:[^\[\]]|\[[^\]]*\])*)\]\(&lt;([^<\n]+?)&gt;\)")
+_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_ITALIC = re.compile(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])")
+_STRIKE = re.compile(r"~~(.+?)~~")
+_H = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_HR = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
+_LIST = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
+_SEP = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+_FENCE = re.compile(r"^\s*(```+|~~~+)")
+
+
+def _sanitize_tag(line: str) -> str:
+    line = re.sub(r"<script\b.*?</script>", "", line, flags=re.I | re.S)
+    line = re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", line, flags=re.I)
+    return re.sub(r"(href|src)\s*=\s*([\"']?)\s*javascript:", r"\1=\2#", line, flags=re.I)
+
+
+def _inline(text: str, base: str) -> str:
+    text = html.escape(text, quote=False)
+    codes: list[str] = []
+
+    def keep(m: re.Match) -> str:
+        codes.append(f"<code>{m.group(1)}</code>")
+        return f"\x00{len(codes) - 1}\x00"
+
+    text = _CODE.sub(keep, text)
+    text = _IMG.sub(lambda m: f'<img src="{html.escape(m.group(2), quote=True)}" alt="{html.escape(m.group(1), quote=True)}" loading="lazy">', text)
+    text = _STRIKE.sub(r"<del>\1</del>", text)
+    text = _BOLD.sub(r"<strong>\1</strong>", text)
+    text = _ITALIC.sub(r"<em>\1</em>", text)
+
+    def link(m: re.Match) -> str:
+        label, href = m.group(1), m.group(2)
+        href = href.replace("&amp;", "&")
+        if re.match(r"^(https?:|mailto:|#)", href):
+            return f'<a href="{html.escape(href, quote=True)}" target="_blank" rel="noopener">{label}</a>'
+        target = urljoin(base.rstrip("/") + "/", href.split("#")[0]).lstrip("/")
+        return f'<a href="#" data-rf-path="{html.escape(target, quote=True)}">{label}</a>'
+
+    text = _LINK_ANGLE.sub(link, text)
+    text = _LINK_REL.sub(link, text)
+    text = _LINK.sub(link, text)
+    for i, c in enumerate(codes):
+        text = text.replace(f"\x00{i}\x00", c)
+    return text
+
+
+def _split_row(line: str) -> list[str]:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    return cells
+
+
+def _table(rows: list[str], base: str) -> str:
+    head = _split_row(rows[0])
+    body = [_split_row(r) for r in rows[2:] if r.strip().strip("|")]
+    out = ['<div class="table-wrap"><table><thead><tr>']
+    out += [f"<th>{_inline(c, base)}</th>" for c in head]
+    out.append("</tr></thead><tbody>")
+    for r in body:
+        r = (r + [""] * len(head))[:len(head)]
+        out.append("<tr>" + "".join(f"<td>{_inline(c, base)}</td>" for c in r) + "</tr>")
+    out.append("</tbody></table></div>")
+    return "".join(out)
+
+
+def _list(lines: list[str], i: int, base: str) -> tuple[str, int]:
+    items: list[tuple[int, bool, str, str]] = []  # indent, ordered, text, quote
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        if not line.strip():
+            j = i + 1
+            while j < n and not lines[j].strip():
+                j += 1
+            if j < n and _LIST.match(lines[j]):
+                i = j
+                continue
+            break
+        m = _LIST.match(line)
+        if m:
+            items.append((len(m.group(1).expandtabs(4)), m.group(2)[0].isdigit(), m.group(3), ""))
+            i += 1
+        elif line[:1] in (" ", "\t") and items:
+            s = line.strip()
+            if s.startswith(">"):
+                items[-1] = items[-1][:3] + (items[-1][3] + "\n" + re.sub(r"^>\s?", "", s),)
+            else:
+                items[-1] = items[-1][:2] + (items[-1][2] + "\n" + s, items[-1][3])
+            i += 1
+        else:
+            break
+
+    def build(idx: int, indent: int) -> tuple[str, int]:
+        ordered = items[idx][1]
+        tag = "ol" if ordered else "ul"
+        out = [f"<{tag}>"]
+        while idx < len(items) and items[idx][0] >= indent and items[idx][1] == ordered:
+            ind, _, text, quote = items[idx]
+            if ind > indent:
+                sub, idx = build(idx, ind)
+                out[-1] = out[-1][: -len("</li>")] + sub + "</li>"
+                continue
+            body = _inline(text, base)
+            if quote:
+                body += f"<blockquote>{_inline(quote, base)}</blockquote>"
+            out.append(f"<li>{body}</li>")
+            idx += 1
+        out.append(f"</{tag}>")
+        return "".join(out), idx
+
+    rendered, nxt = build(0, items[0][0] if items else 0)
+    return rendered, i
+
+
+def _starts_block(line: str) -> bool:
+    s = line.lstrip()
+    return bool(s.startswith((">", "<details", "</details", "<summary", "</summary", "<!--")) or _H.match(line) or _HR.match(line) or _LIST.match(line) or _FENCE.match(line))
+
+
+def md_to_html(src: str, base: str = "") -> str:
+    """把 README 用到的 Markdown 子集渲染为 HTML。相对链接解析为仓库内路径并以 data-rf-path 标记，由前端按镜像生成真实地址。"""
+    lines = src.replace("\r\n", "\n").split("\n")
+    out: list[str] = []
+    i, n = 0, len(lines)
+    while i < n:
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        fm = _FENCE.match(line)
+        if fm:
+            fence = fm.group(1)
+            lang = line.strip()[len(fence):].strip()
+            buf: list[str] = []
+            i += 1
+            while i < n and not lines[i].strip().startswith(fence):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            cls = f' class="language-{html.escape(lang.split("-")[0], quote=True)}"' if lang else ""
+            out.append(f"<pre><code{cls}>{html.escape(chr(10).join(buf), quote=False)}</code></pre>")
+            continue
+        if line.lstrip().startswith("<"):
+            out.append(_sanitize_tag(line))
+            i += 1
+            continue
+        m = _H.match(line)
+        if m:
+            level = len(m.group(1))
+            out.append(f"<h{level}>{_inline(m.group(2), base)}</h{level}>")
+            i += 1
+            continue
+        if _HR.match(line):
+            out.append("<hr>")
+            i += 1
+            continue
+        if line.lstrip().startswith(">"):
+            buf = []
+            while i < n and lines[i].lstrip().startswith(">"):
+                buf.append(re.sub(r"^\s*>\s?", "", lines[i]))
+                i += 1
+            out.append(f"<blockquote>{md_to_html(chr(10).join(buf), base)}</blockquote>")
+            continue
+        if _LIST.match(line):
+            rendered, i = _list(lines, i, base)
+            out.append(rendered)
+            continue
+        if "|" in line and i + 1 < n and _SEP.match(lines[i + 1]):
+            rows = []
+            while i < n and "|" in lines[i] and lines[i].strip():
+                rows.append(lines[i])
+                i += 1
+            out.append(_table(rows, base))
+            continue
+        buf = [line]
+        i += 1
+        while i < n and lines[i].strip() and not _starts_block(lines[i]):
+            buf.append(lines[i])
+            i += 1
+        out.append(f"<p>{_inline(chr(10).join(buf), base)}</p>")
+    return "\n".join(out)
+
+
+# ====================================================================== README 元信息解析
+def strip_md(s: str) -> str:
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    return re.sub(r"[*_`]+", "", s).strip()
+
+
+def repo_readme_meta(text: str) -> dict:
+    lines = text.replace("\r\n", "\n").split("\n")
+    title = next((re.sub(r"^#\s+", "", l).strip() for l in lines if l.startswith("# ")), "")
+    body, in_nav = [], False
+    for l in lines:
+        if l.startswith("<!-- RFOREST-NAV:START"):
+            in_nav = True
+        if in_nav:
+            if l.startswith("<!-- RFOREST-NAV:END"):
+                in_nav = False
+            continue
+        body.append(l)
+
+    desc, credits, notes, started = [], [], [], False
+    for l in body:
+        if not started:
+            started = l.startswith("# ")
+            continue
+        if l.startswith(("## ", "```", "|", "<details", "<details>", "---")):
+            break
+        s = l.strip()
+        if not s:
+            continue
+        if s.startswith(">"):
+            t = re.sub(r"^>\s*", "", s).strip()
+            if t:
+                desc.append(t)
+        elif re.match(r"^BY\b", s, re.I):
+            credits.append(s)
+        else:
+            notes.append(s)
+
+    # "课程总览"类表格：表头含"课程"
+    overview = []
+    for k in range(len(lines) - 1):
+        if "|" in lines[k] and _SEP.match(lines[k + 1]):
+            head = _split_row(lines[k])
+            if any("课程" in h for h in head):
+                rows, j = [], k + 2
+                while j < len(lines) and "|" in lines[j] and lines[j].strip():
+                    rows.append(_split_row(lines[j]))
+                    j += 1
+                for r in rows:
+                    r = (r + [""] * len(head))[: len(head)]
+                    rec = {"name": strip_md(r[0])}
+                    for h, c in zip(head[1:], r[1:]):
+                        h, c = h.strip(), strip_md(c)
+                        if "学期" in h:
+                            rec["term"] = c
+                        elif "说明" in h or "简介" in h:
+                            rec["desc"] = c
+                        elif "状态" in h:
+                            rec["status"] = c
+                    overview.append(rec)
+                break
+    return {
+        "title": title or "资源",
+        "description": strip_md(" ".join(desc)),
+        "credits": " ".join(credits),
+        "notes": notes,
+        "overview": overview,
+    }
+
+
+def course_readme(text: str) -> tuple[str, str, str]:
+    """返回 (去掉一级标题后的 HTML, 学期, 简述)。"""
+    m = re.search(r"学期[：:]\s*\**([^\n*]+)", text)
+    term = strip_md(m.group(1)) if m else ""
+    body = re.sub(r"^#\s+[^\n]+\n?", "", text.replace("\r\n", "\n"), count=1)
+    rendered = md_to_html(body)
+    plain = re.sub(r"<[^>]+>", " ", rendered)
+    brief = re.sub(r"\s+", " ", html.unescape(plain)).strip()
+    return rendered, term, brief[:120]
+
+
+# ====================================================================== 扫描
+def scan_repo(reg_root: dict, r: dict) -> dict:
+    repo_dir = REPOS_DIR / r["dir"]
+    if not repo_dir.exists():
+        print(f"[warn] 本地不存在 {repo_dir}，已跳过", file=sys.stderr)
+        return {**r, "missing": True}
+    branch = git(repo_dir, "branch", "--show-current").strip() or "main"
+    files = tracked_files(repo_dir)
+
+    owner, repo = owner_repo(r["github"])
+    gitee_owner = gitee_repo = None
+    if r.get("gitee"):
+        gitee_owner, gitee_repo = owner_repo(r["gitee"])
+
+    meta = repo_readme_meta((repo_dir / "README.md").read_text(encoding="utf-8"))
+    by_name = {o["name"]: o for o in meta["overview"]}
+
+    courses: dict[str, list] = {}
+    root_files: list = []
+    for f in files:
+        parts = f.split("/")
+        try:
+            size = os.path.getsize(repo_dir / f)
+        except OSError:
+            size = 0
+        if len(parts) == 1:
+            root_files.append([parts[0], size])
+        else:
+            courses.setdefault(parts[0], []).append([ "/".join(parts[1:]), size])
+
+    course_list = []
+    for name, flist in courses.items():
+        readme_html, term, brief = "", "", ""
+        readme_rel = "README.md"
+        if any(p == readme_rel for p, _ in flist):
+            try:
+                readme_html, term, brief = course_readme((repo_dir / name / "README.md").read_text(encoding="utf-8"))
+            except Exception as exc:  # 文件损坏/编码问题不应拖垮整站
+                print(f"[warn] 读取 {r['dir']}/{name}/README.md 失败: {exc}", file=sys.stderr)
+        ov = by_name.get(name, {})
+        course_list.append({
+            "name": name,
+            "files": flist,
+            "readme": readme_html,
+            "term": term or ov.get("term", ""),
+            "desc": ov.get("desc", "") or brief,
+            "status": ov.get("status", ""),
+        })
+
+    # 课程顺序：优先跟随 README 总览表，其余按名称追加
+    order = [o["name"] for o in meta["overview"] if o["name"] in courses]
+    course_list.sort(key=lambda c: (order.index(c["name"]) if c["name"] in order else len(order), c["name"]))
+
+    return {
+        "id": r["id"], "emoji": r["emoji"], "name": r["name"], "github": r["github"], "gitee": r.get("gitee"),
+        "owner": owner, "repo": repo, "giteeOwner": gitee_owner, "giteeRepo": gitee_repo, "branch": branch,
+        "title": meta["title"], "description": meta["description"], "credits": meta["credits"], "notes": meta["notes"],
+        "overview": meta["overview"], "rootFiles": root_files, "courses": course_list,
+    }
+
+
+def about_from_main_readme(text: str) -> dict:
+    lines = text.replace("\r\n", "\n").split("\n")
+    heads = [i for i, l in enumerate(lines) if l.startswith("## ")]
+    intro = [l for l in lines[: heads[0]] if not l.startswith("|") and not l.startswith("# ")]
+    sections = []
+    for k, start in enumerate(heads):
+        title = re.sub(r"^##\s+", "", lines[start]).strip()
+        end = heads[k + 1] if k + 1 < len(heads) else len(lines)
+        if any(w in title for w in ABOUT_SECTIONS):
+            sections.append({"title": title, "html": md_to_html("\n".join(lines[start + 1: end]))})
+    m = re.search(r"更新[:：]\s*([\d-]+)", text)
+    qm = re.search(r"^>\s*(?!>\s*$)(.+?)\s*$", "\n".join(intro), re.M)
+    return {"intro": md_to_html("\n".join(intro)), "sections": sections,
+            "updated": m.group(1) if m else "", "quote": strip_md(qm.group(1)) if qm else ""}
+
+
+# ====================================================================== 组装
+def js_json(data) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def analytics_tag(cfg: dict) -> str:
+    """按 nav/site.json 的 analytics 配置注入统计脚本；未配置则返回空串（零外部请求）。
+    注入后定义 window.__rfTrack(event, path)，前端在「下载」点击时调用，从而统计下载量。"""
+    provider, code = (cfg or {}).get("provider", "none"), (cfg or {}).get("code", "")
+    if not code or provider == "none":
+        return ""
+    code = html.escape(code, quote=True)
+    if provider == "goatcounter":
+        return (f'<script async src="https://{code}.goatcounter.com/count.js"></script>'
+                '<script>window.__rfTrack=function(ev,path){if(window.goatcounter)goatcounter.count({path:path,title:ev,event:true});};</script>')
+    if provider == "umami":
+        src = html.escape((cfg or {}).get("src", "https://cloud.umami.is/script.js"), quote=True)
+        return (f'<script defer src="{src}" data-website-id="{code}"></script>'
+                '<script>window.__rfTrack=function(ev,path){if(window.umami)umami.track(ev,{path:path});};</script>')
+    return ""
+
+
+def build(out_path: Path) -> None:
+    reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
+    about = about_from_main_readme(MAIN_README.read_text(encoding="utf-8"))
+    site_path = ROOT / "nav" / "site.json"          # 站点层文案：口号 / 理念 / 参与 / 贡献者 / 推荐
+    site = json.loads(site_path.read_text(encoding="utf-8")) if site_path.exists() else {}
+    site.pop("_comment", None)
+    data = {
+        "generatedAt": dt.date.today().isoformat(),
+        "root": reg["root"],
+        "about": about,
+        "site": site,
+        "repos": repos,
+    }
+    tpl = (SITE_DIR / "template.html").read_text(encoding="utf-8")
+    css = (SITE_DIR / "style.css").read_text(encoding="utf-8")
+    app = (SITE_DIR / "app.js").read_text(encoding="utf-8")
+    og = site.get("og", {})
+    page = (tpl.replace("/*__STYLE__*/", css)
+               .replace("/*__DATA__*/", js_json(data))
+               .replace("/*__APP__*/", app)
+               .replace("{{GENERATED}}", data["generatedAt"])
+               .replace("{{OG_TITLE}}", html.escape(og.get("title", "NUDT 资源森林"), quote=True))
+               .replace("{{OG_DESCRIPTION}}", html.escape(og.get("description", ""), quote=True))
+               .replace("{{ANALYTICS}}", analytics_tag(site.get("analytics"))))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(page, encoding="utf-8", newline="\n")
+
+    n_courses = sum(len(r["courses"]) for r in repos)
+    n_files = sum(len(c["files"]) for r in repos for c in r["courses"]) + sum(len(r["rootFiles"]) for r in repos)
+    print(f"已生成 {out_path.relative_to(ROOT)}  ({out_path.stat().st_size / 1024:.0f} KB)")
+    print(f"  仓库 {len(repos)} · 课程 {n_courses} · 文件 {n_files}")
+    for r in repos:
+        print(f"  - {r['emoji']} {r['name']}: {len(r['courses'])} 课程 / {sum(len(c['files']) for c in r['courses']) + len(r['rootFiles'])} 文件  (branch {r['branch']})")
+
+
+def main() -> None:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # pragma: no cover
+        pass
+    ap = argparse.ArgumentParser(description="构建资源森林导航站（单文件 HTML）")
+    ap.add_argument("--out", default=str(ROOT / "docs" / "index.html"), help="输出文件路径（默认 docs/index.html）")
+    build(Path(ap.parse_args().out))
+
+
+if __name__ == "__main__":
+    main()
