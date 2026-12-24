@@ -70,8 +70,8 @@
     "description": "国防科技大学课程学习资源索引：历年真题、练习题、课件，7 个学科仓库，支持离线检索与 Gitee 镜像下载。"
   },
   "analytics": {
-    "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码或 Umami website id。none 或留空时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV，并把每个「下载 ↓」点击记为 download 事件（含文件路径）。",
-    "provider": "none",
+    "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码（即 https://<code>.goatcounter.com 的子域名）或 Umami website id。code 为空或 provider 为 none 时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV，并把每个「下载 ↓」点击记为 download 事件（含文件路径）。",
+    "provider": "goatcounter",
     "code": ""
   }
 }

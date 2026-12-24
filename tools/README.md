@@ -44,11 +44,12 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
   * 也可直接发布为 GitHub Pages：仓库 **Settings → Pages → Deploy from a branch → main → /docs**。
 * 功能：首页「宣言 + 目录」（口号、大数字统计、按学科卡片、理念、参与方式、贡献者、推荐阅读——文案来自 `nav/site.json`）、左侧可折叠目录树（仓库 → 课程）、按课程 / 文件名 / 年份的离线搜索、课程页文件树（类型徽标、大小、年份标签、按年份或「真题」筛选）、每个文件的「查看 / 原文件」链接、GitHub ⇄ Gitee 镜像一键切换、可自定义的下载加速前缀、深浅色、移动端适配。
 * 子仓库内容更新后，重新运行一次构建即可。
-* **访问统计（可选）**：在 `nav/site.json` 的 `analytics` 里把 `provider` 改为 `goatcounter` 或 `umami` 并填入 `code`，重新构建即注入对应脚本：自动统计访问量（PV），并把每次「下载 ↓」点击记为 `download` 事件（附带文件路径），即可在统计后台看到下载量。默认 `none`，不注入任何第三方脚本。
+* **访问统计（GoatCounter，可选）**：在 `nav/site.json` 的 `analytics` 里填入 `code`（即 GoatCounter 注册时选择的子域名，`https://<code>.goatcounter.com`），重新构建即注入脚本：自动统计访问量（PV），并把每次「下载 ↓」点击记为 `download` 事件（附带文件路径），在 GoatCounter 后台「Events」里按文件查看下载量。`code` 为空或 `provider` 为 `none` 时不注入任何第三方脚本。
+  注册：打开 <https://www.goatcounter.com/signup> → 填一个子域名（如 `rforest`）、邮箱、密码 → 把子域名填进 `code`。个人用途免费（≤10 万 PV/月），无 cookie。
 
 ## 发布
 
-* 构建产物 `docs/index.html` 就是完整站点。GitHub 仓库 **Settings → Pages → Deploy from a branch → main → `/docs`**，保存后地址为 `https://geekchen01.github.io/Resources-Forest/`（即 `nav/repos.json` 中 `root.site`，子仓库 README 与主 README 的导航站链接都指向它）。之后每次 push 自动更新。
+* 构建产物 `docs/index.html` 就是完整站点。GitHub 仓库 **Settings → Pages → Deploy from a branch → main → `/docs`**，保存后地址为 `https://nudter2006.github.io/Resources-Forest/`（即 `nav/repos.json` 中 `root.site`，子仓库 README 与主 README 的导航站链接都指向它）。之后每次 push 自动更新，约 1 分钟生效。
 * 换别的托管（Gitee Pages、Cloudflare Pages 等）只需部署 `docs/` 目录，并把 `root.site` 改成新地址后运行 `python tools/gen_nav.py` 同步 README 链接。
 * 不部署也行：`docs/index.html` 单文件可直接分发（微信 / QQ / 网盘），双击即用。
 
