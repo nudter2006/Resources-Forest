@@ -254,6 +254,44 @@ def md_to_html(src: str, base: str = "") -> str:
     return "\n".join(out)
 
 
+# ====================================================================== 展示文本清洗
+_URL_RE = re.compile(r"https?://[^\s\"'<>)]+")
+_EMOJI_RANGES = [(0x1F000, 0x1F02F), (0x1F300, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0x2139, 0x2139), (0x3030, 0x3030), (0xFE0F, 0xFE0F), (0x200D, 0x200D)]
+_EMOJI_RE = re.compile("[" + "".join(f"{chr(a)}-{chr(b)}" for a, b in _EMOJI_RANGES) + "]+")
+_NUDT_RE = re.compile(r"(?<![A-Za-z0-9])[Nn][Uu][Dd][Tt](?![A-Za-z])")
+
+
+def scrub(text: str, collapse: bool = False) -> str:
+    """站点展示文本清洗：去掉 NUDT / 国防科技大学 字样与 emoji。
+    URL（含账号名 nudter2006、文件路径）原样保留；collapse=True 时顺手压掉因删 emoji 留下的连续空格（仅用于纯文本字段）。"""
+    if not text:
+        return text
+    out = []
+    for i, part in enumerate(_URL_RE.split(text)):
+        if i % 2:
+            out.append(part)
+            continue
+        part = (part.replace("NUDT 资源森林", "资源森林").replace("NUDT Learning Resources", "Learning Resources")
+                    .replace("国防科技大学", "本校"))
+        part = _NUDT_RE.sub("本校", part)
+        part = _EMOJI_RE.sub("", part)
+        if collapse:
+            part = re.sub(r"\s{2,}", " ", part).strip()
+        out.append(part)
+    return "".join(out)
+
+
+def scrub_tree(obj, skip_keys=("emoji", "code", "src", "href", "url", "issueUrl", "provider", "_comment")):
+    """递归清洗字典/列表中的字符串值（跳过 URL 类字段与 emoji 字段）。"""
+    if isinstance(obj, dict):
+        return {k: (v if k in skip_keys else scrub_tree(v, skip_keys)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [scrub_tree(v, skip_keys) for v in obj]
+    if isinstance(obj, str):
+        return scrub(obj)
+    return obj
+
+
 # ====================================================================== README 元信息解析
 def strip_md(s: str) -> str:
     s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
@@ -330,8 +368,10 @@ def course_readme(text: str) -> tuple[str, str, str]:
     term = strip_md(m.group(1)) if m else ""
     body = re.sub(r"^#\s+[^\n]+\n?", "", text.replace("\r\n", "\n"), count=1)
     rendered = md_to_html(body)
-    plain = re.sub(r"<[^>]+>", " ", rendered)
+    plain = re.sub(r"<[^>]+>", " ", re.sub(r"<pre>.*?</pre>", " ", rendered, flags=re.S))   # 摘要跳过代码块（目录树）
     brief = re.sub(r"\s+", " ", html.unescape(plain)).strip()
+    brief = re.sub(r"[├└│─]+", " ", brief)
+    brief = re.sub(r"\s{2,}", " ", brief).strip()
     return rendered, term, brief[:120]
 
 
@@ -389,7 +429,7 @@ def scan_repo(reg_root: dict, r: dict) -> dict:
     course_list.sort(key=lambda c: (order.index(c["name"]) if c["name"] in order else len(order), c["name"]))
 
     return {
-        "id": r["id"], "emoji": r["emoji"], "name": r["name"], "github": r["github"], "gitee": r.get("gitee"),
+        "id": r["id"], "name": r["name"], "github": r["github"], "gitee": r.get("gitee"),
         "owner": owner, "repo": repo, "giteeOwner": gitee_owner, "giteeRepo": gitee_repo, "branch": branch,
         "title": meta["title"], "description": meta["description"], "credits": meta["credits"], "notes": meta["notes"],
         "overview": meta["overview"], "rootFiles": root_files, "courses": course_list,
@@ -491,10 +531,20 @@ def build(out_path: Path) -> None:
     data = {
         "generatedAt": dt.date.today().isoformat(),
         "root": reg["root"],
-        "about": about,
-        "site": site,
+        "about": scrub_tree(about),
+        "site": scrub_tree(site),
         "repos": repos,
     }
+    # 仓库 / 课程层：README 来源的展示文本清洗（纯文本字段顺带压掉删 emoji 留下的空格）；名称、路径、链接一律不动
+    for r in repos:
+        for k in ("title", "description", "credits"):
+            r[k] = scrub(r[k], True)
+        r["notes"] = [scrub(n, True) for n in r["notes"]]
+        r["overview"] = [{k: scrub(v, True) for k, v in o.items()} for o in r["overview"]]
+        for c in r["courses"]:
+            c["readme"] = scrub(c["readme"])
+            for k in ("term", "desc", "status"):
+                c[k] = scrub(c[k], True)
     tpl = (SITE_DIR / "template.html").read_text(encoding="utf-8")
     css = (SITE_DIR / "style.css").read_text(encoding="utf-8")
     app = (SITE_DIR / "app.js").read_text(encoding="utf-8")
@@ -517,7 +567,7 @@ def build(out_path: Path) -> None:
     print(f"已生成 {out_path.relative_to(ROOT)}  ({out_path.stat().st_size / 1024:.0f} KB) + {go_path.name}")
     print(f"  仓库 {len(repos)} · 课程 {n_courses} · 文件 {n_files}")
     for r in repos:
-        print(f"  - {r['emoji']} {r['name']}: {len(r['courses'])} 课程 / {sum(len(c['files']) for c in r['courses']) + len(r['rootFiles'])} 文件  (branch {r['branch']})")
+        print(f"  - {r['name']}: {len(r['courses'])} 课程 / {sum(len(c['files']) for c in r['courses']) + len(r['rootFiles'])} 文件  (branch {r['branch']})")
 
 
 def main() -> None:

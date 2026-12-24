@@ -147,7 +147,7 @@
     render(); window.scrollTo(0, 0); closeSidebar();
   }
   function render() {
-    var rt = state.route, main = $('#main'), title = 'NUDT 资源森林';
+    var rt = state.route, main = $('#main'), title = '资源森林';
     if (rt.view === 'home') main.innerHTML = viewHome();
     else if (rt.view === 'repo') { main.innerHTML = viewRepo(rt.repo); title = rt.repo.title + ' · ' + title; }
     else if (rt.view === 'course') { main.innerHTML = viewCourse(rt.repo, rt.course); title = rt.course.name + ' · ' + title; focusFile(rt.focus); }
@@ -188,7 +188,7 @@
   /* 列表行（沿用 index-v5 的内容列表：图标 · 标题 · 等宽小字说明 · 箭头，hover 轻推） */
   function repoRow(r) {
     var desc = r.courses.map(function (c) { return c.name; }).join(' · ');
-    return '<div class="row-item"><a class="main" href="' + repoPath(r.id) + '"><span class="icon">' + r.emoji + '</span><div class="info"><h3>' + esc(r.name) + '</h3><div class="desc">' + esc(desc) + '</div></div>' +
+    return '<div class="row-item"><a class="main" href="' + repoPath(r.id) + '"><span class="icon">' + icon('folder') + '</span><div class="info"><h3>' + esc(r.name) + '</h3><div class="desc">' + esc(desc) + '</div></div>' +
       '<span class="cnt">' + r.courses.length + ' 课程 · ' + r.stats.files + ' 文件' + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') + '</span><span class="arrow">→</span></a>' +
       '<a class="ext" href="' + r.github + '" target="_blank" rel="noopener">GitHub ↗</a>' + (r.gitee ? '<a class="ext" href="' + r.gitee + '" target="_blank" rel="noopener">Gitee ↗</a>' : '') + '</div>';
   }
@@ -234,12 +234,12 @@
   }
   function viewHome() {
     var S = D.site || {};
-    var h = '<section class="hero"><div class="hero-meta"><span><span class="dot"></span>NUDT Learning Resources</span><span>Open Source</span><span>CC BY-NC-SA 4.0</span></div>';
-    h += '<h1>' + esc(S.slogan || '🌲 NUDT 资源森林').replace(/\n/g, '<br>') + '</h1>';
+    var h = '<section class="hero"><div class="hero-meta"><span><span class="dot"></span>Learning Resources</span><span>Open Source</span><span>CC BY-NC-SA 4.0</span></div>';
+    h += '<h1>' + esc(S.slogan || '资源森林').replace(/\n/g, '<br>') + '</h1>';
     if (S.lead) h += '<p class="lead">' + esc(S.lead) + '</p>';
     h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#" data-scroll="join">参与贡献</a></div>';
     h += statsRow() + '</section>';
-    h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击卡片进入', 'catalog');
+    h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入仓库', 'catalog');
     h += '<div class="rows">' + D.repos.map(repoRow).join('') + '</div>';
     h += '<div class="notice info" style="margin-top:14px"><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</div>';
     if (S.principles && S.principles.length) {
@@ -260,7 +260,7 @@
   function viewRepo(r) {
     var h = crumbs([['#/', '资源森林'], r.name]);
     var meta = (r.credits ? '<span>' + esc(r.credits) + '</span>' : '') + r.notes.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('');
-    h += '<header class="page-head"><div class="page-emoji">' + r.emoji + '</div><div class="page-head-main"><h1>' + esc(r.title) + '</h1>' +
+    h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(r.title) + '</h1>' +
       '<div class="page-sub">' + esc(r.name) + ' · ' + r.courses.length + ' 门课程 · ' + r.stats.files + ' 个文件 · ' + fmtSize(r.stats.size) + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') + '</div>' +
       (r.description ? '<p class="page-desc">' + esc(r.description) + '</p>' : '') + (meta ? '<div class="page-meta">' + meta + '</div>' : '') + '</div>' +
       '<div class="page-actions">' + extLink(r.github, 'GitHub', 'primary') + (r.gitee ? extLink(r.gitee, 'Gitee 镜像') : '') + '</div></header>';
@@ -287,7 +287,7 @@
     var h = crumbs([['#/', '资源森林'], [repoPath(r.id), r.name], c.name]);
     var tags = (c.examYears.length ? '<span class="tag exam">真题 ' + yrange(c.examYears) + '</span>' : '') +
       (c.term ? '<span class="tag ok">' + esc(c.term) + '</span>' : '') + (c.status ? '<span class="tag">' + esc(c.status) + '</span>' : '');
-    h += '<header class="page-head"><div class="page-emoji">' + r.emoji + '</div><div class="page-head-main"><h1>' + esc(c.name) + '</h1>' +
+    h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(c.name) + '</h1>' +
       '<div class="page-sub">' + esc(r.name) + ' · ' + c.count + ' 个文件' + (c.size ? ' · ' + fmtSize(c.size) : '') + '</div>' +
       (c.desc && !c.readme ? '<p class="page-desc">' + esc(c.desc) + '</p>' : '') + (tags ? '<div class="tags" style="margin-top:10px">' + tags + '</div>' : '') + '</div>' +
       '<div class="page-actions">' + extLink(fileUrl(r, c.name, 'tree'), hostLabel(r) + ' 打开目录', 'primary') +
@@ -356,14 +356,14 @@
   /* ------------------------------------------------------------------ 视图：关于 / 搜索 / 404 */
   function viewAbout() {
     var h = crumbs([['#/', '资源森林'], '关于']);
-    h += '<header class="page-head"><div class="page-emoji">🌲</div><div class="page-head-main"><h1>关于资源森林</h1><div class="page-sub">' + esc(D.root.name) + ' · README 更新于 ' + esc(D.about.updated || '—') + '</div></div>' +
+    h += '<header class="page-head"><div class="page-head-main"><h1>关于资源森林</h1><div class="page-sub">' + esc(D.root.name) + ' · README 更新于 ' + esc(D.about.updated || '—') + '</div></div>' +
       '<div class="page-actions">' + extLink(D.root.github, 'GitHub', 'primary') + (D.root.gitee ? extLink(D.root.gitee, 'Gitee 镜像') : '') + '</div></header>';
     h += '<div class="prose">' + D.about.intro + '</div>';
     D.about.sections.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
     if (D.site && D.site.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
     if (D.site && D.site.contributors && D.site.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
     if (D.site && D.site.recommendations && D.site.recommendations.length) h += sectionHead('', '推荐阅读') + recommendationsHtml();
-    h += '<div class="prose"><h2>🌐 关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）。本页可离线打开、无需网络；资源更新后请以仓库为准。</p>' +
+    h += '<div class="prose"><h2>关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）。本页可离线打开、无需网络；资源更新后请以仓库为准。</p>' +
       '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
     return h;
   }
@@ -415,12 +415,12 @@
   function hitHref(it) { return it.href || coursePath(it.repo, it.course) + '?f=' + encodeURIComponent(it.rel); }
   function hitHtml(it, toks, cls) {
     var where = esc(it.repo.name) + (it.course ? ' › ' + esc(it.course.name) : '');
-    var ic = it.type === 'repo' ? '<span>' + it.repo.emoji + '</span>' : icon(it.type === 'course' ? 'book' : 'file');
+    var ic = it.type === 'repo' ? icon('folder') : icon(it.type === 'course' ? 'book' : 'file');
     return '<a class="' + (cls || 'hit') + '" href="' + hitHref(it) + '">' + ic + '<span>' + hl(it.label, toks) + '</span><span class="where">' + where + '</span></a>';
   }
   function viewSearch(q) {
     var h = crumbs([['#/', '资源森林'], '搜索']);
-    h += '<header class="page-head"><div class="page-emoji">🔍</div><div class="page-head-main"><h1>搜索</h1><div class="page-sub">' + (q ? '关键词「' + esc(q) + '」' : '输入关键词') + '</div></div></header>';
+    h += '<header class="page-head"><div class="page-head-main"><h1>搜索</h1><div class="page-sub">' + (q ? '关键词「' + esc(q) + '」' : '输入关键词') + '</div></div></header>';
     if (!q) return h + '<div class="notice">试试搜索课程名（「计算机网络」）、文件名（「2019A」）或年份（「2021 真题」）。</div>';
     var res = search(q, 300), toks = q.trim().toLowerCase().split(/\s+/);
     if (!res.length) return h + '<div class="notice">没有匹配结果，换个关键词试试。</div>';
@@ -450,19 +450,19 @@
   function renderSidebar() {
     var rt = state.route, activeRepo = rt.repo ? rt.repo.id : null, activeCourse = rt.course ? rt.course.name : null;
     if (activeRepo) state.open[activeRepo] = true;
-    var h = '<div class="tree"><div class="tree-row"><a class="tree-root' + (rt.view === 'home' ? ' active' : '') + '" href="#/">🌲 <span class="lbl">资源森林</span><span class="cnt">' + D.repos.length + ' 仓库</span></a></div>';
+    var h = '<div class="tree"><div class="tree-row"><a class="tree-root' + (rt.view === 'home' ? ' active' : '') + '" href="#/"><span class="lbl">资源森林</span><span class="cnt">' + D.repos.length + ' 仓库</span></a></div>';
     h += '<div class="tree-section">学科仓库</div>';
     D.repos.forEach(function (r, i) {
       var open = !!state.open[r.id];
       h += '<div class="tree-row"><button type="button" class="chev" data-toggle="' + r.id + '" aria-expanded="' + open + '" aria-label="' + (open ? '收起 ' : '展开 ') + esc(r.name) + '">' + icon('chev') + '</button>' +
-        '<a class="tree-repo' + (activeRepo === r.id && rt.view === 'repo' ? ' active' : '') + '" href="' + repoPath(r.id) + '"><span>' + r.emoji + '</span><span class="lbl">' + (i + 1) + '. ' + esc(r.name) + '</span></a></div>';
+        '<a class="tree-repo' + (activeRepo === r.id && rt.view === 'repo' ? ' active' : '') + '" href="' + repoPath(r.id) + '"><span class="lbl">' + (i + 1) + '. ' + esc(r.name) + '</span></a></div>';
       if (open) {
         h += '<div class="tree-courses">';
         r.courses.forEach(function (c) { h += '<div class="tree-row tree-course"><a class="' + (activeCourse === c.name ? ' active' : '') + '" href="' + coursePath(r, c) + '"><span class="lbl">' + esc(c.name) + '</span></a></div>'; });
         h += '</div>';
       }
     });
-    h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about">ℹ️ <span class="lbl">关于 / 序言 / 贡献指南</span></a></div></div>';
+    h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div></div>';
     var sb = $('#sidebar'), top = sb.scrollTop;
     sb.innerHTML = h; sb.scrollTop = top;
   }

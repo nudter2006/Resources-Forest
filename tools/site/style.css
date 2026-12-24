@@ -210,7 +210,6 @@ a.role:hover { color: var(--text); }
 .crumbs a:hover { color: var(--text); }
 .crumbs .sep { color: var(--border); }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; margin-bottom: 12px; }
-.page-emoji { font-size: 32px; line-height: 1; margin-top: 6px; }
 .page-head-main { flex: 1; min-width: 240px; }
 .page-head h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
 .page-sub { font-family: var(--mono); font-size: .72rem; color: var(--text-3); letter-spacing: -.01em; }
