@@ -1,5 +1,7 @@
 # NUDT 资源森林
 
+> **导航站** [GitHub Pages](https://nudter2006.github.io/Resources-Forest/) ｜ [Cloudflare 镜像](https://resources-forest.pages.dev/) —— 在线浏览、搜索全部课程与真题；离线版见 [docs/index.html](docs/index.html)
+
 > 知识是其表，思维是其实。
 >
 > 大学前，应试教育的模式重复了12年，在本科还可能继续4年。但费心于应试教育的学生胜任不了大型项目的总工。
