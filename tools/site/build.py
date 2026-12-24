@@ -457,15 +457,19 @@ def js_json(data) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+COUNT_JS = (SITE_DIR / "vendor" / "count.js").read_text(encoding="utf-8")  # GoatCounter 官方 count.js（ISC），自托管：CDN gc.zgo.at 在国内不可达，子域名 /count.js 返回 404
+
+
 def analytics_tag(cfg: dict) -> str:
     """按 nav/site.json 的 analytics 配置注入统计脚本；未配置则返回空串（零外部请求）。
-    注入后定义 window.__rfTrack(event, path)，前端在「下载」点击时调用，从而统计下载量。"""
+    注入后定义 window.__rfTrack(event, path)，前端在外链点击时调用；no_onload 由前端在路由切换时按哈希路径上报 PV。"""
     provider, code = (cfg or {}).get("provider", "none"), (cfg or {}).get("code", "")
     if not code or provider == "none":
         return ""
     code = html.escape(code, quote=True)
     if provider == "goatcounter":
-        return (f'<script async src="https://{code}.goatcounter.com/count.js"></script>'
+        assert "</script" not in COUNT_JS.lower()
+        return (f'<script data-goatcounter="https://{code}.goatcounter.com/count" data-goatcounter-settings=\'{{"no_onload":true}}\'>{COUNT_JS}</script>'
                 '<script>window.__rfTrack=function(ev,path){if(window.goatcounter)goatcounter.count({path:path,title:ev,event:true});};</script>')
     if provider == "umami":
         src = html.escape((cfg or {}).get("src", "https://cloud.umami.is/script.js"), quote=True)

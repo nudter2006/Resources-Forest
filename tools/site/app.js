@@ -144,8 +144,10 @@
       if (!rt.course) rt = { view: 'notfound' };
     }
     state.route = rt; state.filter = 'all';
-    render(); window.scrollTo(0, 0); closeSidebar();
+    render(); window.scrollTo(0, 0); closeSidebar(); trackPage();
   }
+  /* GoatCounter PV：count.js 设了 no_onload，这里按哈希路由上报，使每个课程页都能单独计数；未配置统计时为空操作 */
+  function trackPage() { try { if (window.goatcounter) goatcounter.count({ path: location.pathname + location.hash }); } catch (e) { /* 统计失败不影响浏览 */ } }
   function render() {
     var rt = state.route, main = $('#main'), title = '资源森林';
     if (rt.view === 'home') main.innerHTML = viewHome();
