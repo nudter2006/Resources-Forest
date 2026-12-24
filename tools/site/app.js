@@ -150,7 +150,7 @@
   function trackPage() { try { if (window.goatcounter) goatcounter.count({ path: location.pathname + location.hash }); } catch (e) { /* 统计失败不影响浏览 */ } }
   function render() {
     var rt = state.route, main = $('#main'), title = '资源森林';
-    if (rt.view === 'home') main.innerHTML = viewHome();
+    if (rt.view === 'home') { main.innerHTML = viewHome(); loadLiveStats(); }
     else if (rt.view === 'repo') { main.innerHTML = viewRepo(rt.repo); title = rt.repo.title + ' · ' + title; }
     else if (rt.view === 'course') { main.innerHTML = viewCourse(rt.repo, rt.course); title = rt.course.name + ' · ' + title; focusFile(rt.focus); }
     else if (rt.view === 'about') { main.innerHTML = viewAbout(); title = '关于 · ' + title; }
@@ -212,7 +212,25 @@
   }
   function statsRow() {
     var items = [[D.repos.length, '学科仓库'], [TOTAL.courses, '门课程'], [TOTAL.files, '份文件'], [TOTAL.years.length ? yrange(TOTAL.years) : '—', '真题年份']];
-    return '<div class="stats-row">' + items.map(function (s) { return '<div class="stat-item"><div class="stat-num">' + s[0] + '</div><div class="stat-label">' + s[1] + '</div></div>'; }).join('') + '</div>';
+    var live = liveStatsEnabled();
+    return '<div class="stats-row">' + items.map(function (s) { return '<div class="stat-item"><div class="stat-num">' + s[0] + '</div><div class="stat-label">' + s[1] + '</div></div>'; }).join('') +
+      (live ? '<div class="stat-item stat-live" title="由 GoatCounter 实时统计（总访问不含下载）"><div class="stat-num" id="stat-visits">—</div><div class="stat-label">总访问</div></div>' +
+                '<div class="stat-item stat-live" title="经导航站发生的下载次数，实时统计"><div class="stat-num" id="stat-downloads">—</div><div class="stat-label">下载</div></div>' : '') + '</div>';
+  }
+  /* 实时统计：GoatCounter 公开计数接口 /counter/<path>.json（需在后台开启“允许添加访客计数”）；离线或未配置时不显示 */
+  function liveStatsEnabled() {
+    var a = D.site && D.site.analytics;
+    return !!(a && a.provider === 'goatcounter' && a.code && location.protocol !== 'file:');
+  }
+  function loadLiveStats() {
+    if (!liveStatsEnabled() || !$('#stat-visits')) return;
+    var base = 'https://' + D.site.analytics.code + '.goatcounter.com/counter/';
+    var get = function (p) { return fetch(base + p).then(function (r) { return r.json(); }); };
+    Promise.all([get('TOTAL.json'), get('download.json').catch(function () { return null; })]).then(function (res) {
+      var total = +res[0].count || 0, dl = res[1] ? (+res[1].count || 0) : 0;
+      $('#stat-visits').textContent = String(Math.max(total - dl, 0));
+      $('#stat-downloads').textContent = String(dl);
+    }).catch(function () { /* 取不到就保持“—” */ });
   }
   /* 参与 / 贡献者 / 推荐：内容来自 nav/site.json（D.site） */
   function joinHtml() {
@@ -494,7 +512,13 @@
       var a = e.target.closest('a[href^="http"]');
       if (!a) return;
       try {
-        if (a.classList.contains('dl')) { if (!/go\.html\?u=/.test(a.href)) window.__rfTrack('download', (state.route.repo ? state.route.repo.id + '/' : '') + (a.dataset.track || '')); }
+        if (a.classList.contains('dl')) {
+          if (!/go\.html\?u=/.test(a.href)) {   // 不经跳转页的下载（如设置了加速前缀）：同样记事件 + /download 计数
+            var file = (a.dataset.track || '').split('/').pop();
+            window.__rfTrack('download', (state.route.repo ? state.route.repo.id + '/' : '') + (a.dataset.track || ''));
+            try { if (window.goatcounter) goatcounter.count({ path: '/download', title: file, event: false }); } catch (err) { /* 忽略 */ }
+          }
+        }
         else { var u = new URL(a.href); window.__rfTrack(/github|githubusercontent/.test(u.hostname) ? 'github' : /gitee/.test(u.hostname) ? 'gitee' : 'outbound', u.pathname); }
       } catch (err) { /* 统计失败不影响跳转 */ }
     });

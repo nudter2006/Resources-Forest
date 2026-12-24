@@ -300,7 +300,10 @@
   var tries = 0;
   (function send() {
     if (window.goatcounter || window.umami || tries >= 8) {
-      try { window.__rfTrack('download', label); } catch (e) {}
+      try {
+        window.__rfTrack('download', label);                                                   // 事件：按文件统计
+        if (window.goatcounter) goatcounter.count({ path: '/download', title: label.slice(label.lastIndexOf('/') + 1), event: false });  // 页面浏览：供公开计数接口 /counter/download.json 汇总
+      } catch (e) {}
       setTimeout(go, 350);
       return;
     }
