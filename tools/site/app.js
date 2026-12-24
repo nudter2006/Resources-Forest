@@ -258,7 +258,9 @@
     h += '<h1>' + esc(S.slogan || '资源森林').replace(/\n/g, '<br>') + '</h1>';
     if (S.lead) h += '<p class="lead">' + esc(S.lead) + '</p>';
     h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#" data-scroll="join">参与贡献</a></div>';
-    h += statsRow() + '</section>';
+    h += statsRow();
+    if (D.root.trafficTotal) { var tt = D.root.trafficTotal; h += '<p class="traffic-note">GitHub 仓库近 14 天：浏览 ' + tt.views + '（独立 ' + tt.uniques + '）· clone ' + tt.clones + '（独立 ' + tt.uniqueCloners + '）· ' + tt.repos + ' 个仓库合计 · 截至 ' + esc(tt.date) + '，每日更新</p>'; }
+    h += '</section>';
     h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入仓库', 'catalog');
     h += '<div class="rows">' + D.repos.map(repoRow).join('') + '</div>';
     h += '<div class="notice info" style="margin-top:14px"><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</div>';

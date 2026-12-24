@@ -551,13 +551,20 @@ def build(out_path: Path) -> None:
     traffic = latest_traffic()
     for r in repos:
         r["traffic"] = traffic.get(r["id"])
+    # 8 个仓库合计（首页显示）：GitHub 近 14 天浏览 / clone，来自 nav/traffic.csv 最新快照
+    rows = [traffic[k] for k in traffic]
+    traffic_total = None
+    if rows:
+        traffic_total = {"date": max(x["date"] for x in rows), "repos": len(rows),
+                         "views": sum(x["views"] for x in rows), "uniques": sum(x["uniques"] for x in rows),
+                         "clones": sum(x["clones"] for x in rows), "uniqueCloners": sum(x["uniqueCloners"] for x in rows)}
     about = about_from_main_readme(MAIN_README.read_text(encoding="utf-8"))
     site_path = ROOT / "nav" / "site.json"          # 站点层文案：口号 / 理念 / 参与 / 贡献者 / 推荐
     site = json.loads(site_path.read_text(encoding="utf-8")) if site_path.exists() else {}
     site.pop("_comment", None)
     data = {
         "generatedAt": dt.date.today().isoformat(),
-        "root": {**reg["root"], "traffic": traffic.get("root")},
+        "root": {**reg["root"], "traffic": traffic.get("root"), "trafficTotal": traffic_total},
         "about": scrub_tree(about),
         "site": scrub_tree(site),
         "repos": repos,
