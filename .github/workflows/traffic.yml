@@ -41,8 +41,8 @@ jobs:
               d = pathlib.Path('repos') / r['dir']
               subprocess.run(['git', 'clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout',
                               r['github'] + '.git', str(d)], check=True)
-              names = subprocess.run(['git', '-C', str(d), 'ls-tree', '-r', '--name-only', 'HEAD'],
-                                     capture_output=True, text=True, encoding='utf-8').stdout.split('\n')
+              names = subprocess.run(['git', '-C', str(d), 'ls-tree', '-r', '--name-only', '-z', 'HEAD'],
+                                     capture_output=True).stdout.decode('utf-8').split('\0')   # -z：中文路径不做八进制转义
               readmes = [n for n in names if n.endswith('README.md')]
               for attempt in range(3):                      # 懒加载 blob 偶发网络失败，重试
                   if subprocess.run(['git', '-C', str(d), 'checkout', 'HEAD', '--', *readmes]).returncode == 0:
