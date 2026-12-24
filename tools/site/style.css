@@ -144,11 +144,11 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 .btn:hover { background: var(--bg-card); border-color: var(--text-3); color: var(--text); }
 .btn.primary { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 .btn.primary:hover { background: var(--text-2); border-color: var(--text-2); color: var(--accent-contrast); }
-.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.stat-item { padding: 18px 16px; border-right: 1px solid var(--border); }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.stat-item { padding: 18px 14px; border-right: 1px solid var(--border); }
 .stat-item:first-child { padding-left: 0; }
 .stat-item:last-child { border-right: 0; }
-.stat-num { font-family: var(--mono); font-size: 1.7rem; font-weight: 500; letter-spacing: -.04em; line-height: 1.2; }
+.stat-num { font-family: var(--mono); font-size: 1.6rem; font-weight: 500; letter-spacing: -.04em; line-height: 1.2; white-space: nowrap; }
 .stat-label { margin-top: 4px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
 .stat-live .stat-label::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
 .traffic-note { margin: 10px 0 0; font-family: var(--mono); font-size: 12px; color: var(--text-3); }
@@ -180,6 +180,13 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 .row-item:hover .arrow { transform: translateX(3px); color: var(--text); }
 .row-item .ext { font-family: var(--mono); font-size: .7rem; color: var(--text-3); transition: color .2s; }
 .row-item .ext:hover { color: var(--text); }
+
+/* 首页 2×4 仓库格：细线网格 */
+.repo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); }
+.tile { display: block; padding: 16px 14px; background: var(--bg); color: var(--text); min-height: 92px; transition: background .15s; }
+.tile:hover { background: var(--bg-muted); }
+.tile-name { font-weight: 600; font-size: 14.5px; letter-spacing: -.01em; line-height: 1.4; }
+.tile-meta { margin-top: 6px; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
 
 /* 理念 / 引用 / 参与 / 贡献者 / 推荐 */
 .principle { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--border); }
@@ -315,6 +322,7 @@ img { max-width: 100%; }
   .hero { padding-top: 8px; }
   .hero h1 { font-size: clamp(1.9rem, 7vw, 2.4rem); }
   .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .repo-grid { grid-template-columns: repeat(2, 1fr); }
   .stat-item { padding: 14px 12px 14px 0; border-right: 0; }
   .stat-item:nth-child(odd) { border-right: 1px solid var(--border); padding-right: 12px; }
   .stat-item:nth-child(n+3) { border-top: 1px solid var(--border); }

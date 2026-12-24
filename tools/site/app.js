@@ -128,7 +128,7 @@
     var h = location.hash || '#/', m;
     if ((m = h.match(/^#\/course\/([^/]+)\/([^?]+)(?:\?f=(.+))?$/))) return { view: 'course', id: dec(m[1]), name: dec(m[2]), focus: m[3] ? dec(m[3]) : null };
     if ((m = h.match(/^#\/repo\/([^/?]+)/))) return { view: 'repo', id: dec(m[1]) };
-    if (h.indexOf('#/about') === 0) return { view: 'about' };
+    if ((m = h.match(/^#\/about(?:\?sec=([^&]+))?/))) return { view: 'about', sec: m[1] ? dec(m[1]) : null };   // #/about?sec=join → 定位到“参与”
     if (h.indexOf('#/search') === 0) {
       m = h.match(/[?&]q=([^&]*)/);
       return { view: 'search', q: m ? dec(m[1].replace(/\+/g, ' ')) : '' };
@@ -144,7 +144,10 @@
       if (!rt.course) rt = { view: 'notfound' };
     }
     state.route = rt; state.filter = 'all';
-    render(); window.scrollTo(0, 0); closeSidebar(); trackPage();
+    render();
+    var anchor = rt.view === 'about' && rt.sec ? document.getElementById(rt.sec) : null;   // 深链定位（如 参与贡献 → #/about?sec=join）
+    if (anchor) anchor.scrollIntoView(); else window.scrollTo(0, 0);
+    closeSidebar(); trackPage();
   }
   /* GoatCounter PV：count.js 设了 no_onload，这里按哈希路由上报，使每个课程页都能单独计数；未配置统计时为空操作 */
   function trackPage() { try { if (window.goatcounter) goatcounter.count({ path: location.pathname + location.hash }); } catch (e) { /* 统计失败不影响浏览 */ } }
@@ -265,23 +268,15 @@
     var h = '<section class="hero"><div class="hero-meta"><span><span class="dot"></span>Learning Resources</span><span>Open Source</span><span>CC BY-NC-SA 4.0</span></div>';
     h += '<h1>' + esc(S.slogan || '资源森林').replace(/\n/g, '<br>') + '</h1>';
     if (S.lead) h += '<p class="lead">' + esc(S.lead) + '</p>';
-    h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#" data-scroll="join">参与贡献</a></div>';
+    h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#/about?sec=join">参与贡献</a></div>';
     h += statsRow() + '</section>';
-    h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入仓库', 'catalog');
-    h += '<div class="rows">' + D.repos.map(repoRow).join('') + '</div>';
-    h += '<div class="notice info" style="margin-top:14px"><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</div>';
-    if (S.principles && S.principles.length) {
-      h += sectionHead('02', '理念', '为什么做这件事');
-      h += '<div class="principles">' + S.principles.map(function (p, i) {
-        return '<div class="principle"><div class="num">0' + (i + 1) + '</div><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></div></div>';
-      }).join('') + '</div>';
-      if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
-    }
-    h += sectionHead('03', '参与', '四种加入方式', 'join') + joinHtml();
-    if (S.contributors && S.contributors.length) h += sectionHead('04', '贡献者') + contributorsHtml();
-    if (S.recommendations && S.recommendations.length) h += sectionHead('05', '推荐阅读') + recommendationsHtml();
-    h += '<p class="muted" style="margin-top:26px;font-size:14px">想读更长的版本？<a href="#/about">关于资源森林：序言、版本时间线与认知分享 →</a></p>';
+    h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入', 'catalog');
+    h += '<div class="repo-grid">' + D.repos.map(repoTile).join('') + '<a class="tile" href="#/about"><div class="tile-name">关于 / 序言</div><div class="tile-meta">贡献指南 · 推荐阅读</div></a></div>';
     return h;
+  }
+  /* 首页 2×4 格：仓库序号 + 名称 + 等宽小字计数 */
+  function repoTile(r, i) {
+    return '<a class="tile" href="' + repoPath(r.id) + '"><div class="tile-name">' + (i + 1) + '. ' + esc(r.name) + '</div><div class="tile-meta">' + r.courses.length + ' 课程 · ' + r.stats.files + ' 文件' + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') + '</div></a>';
   }
 
   /* ------------------------------------------------------------------ 视图：仓库 */
@@ -389,11 +384,19 @@
     h += '<header class="page-head"><div class="page-head-main"><h1>关于资源森林</h1><div class="page-sub">' + esc(D.root.name) + ' · README 更新于 ' + esc(D.about.updated || '—') + '</div></div>' +
       '<div class="page-actions">' + extLink(D.root.github, 'GitHub', 'primary') + (D.root.gitee ? extLink(D.root.gitee, 'Gitee 镜像') : '') + (D.root.site_mirror ? extLink(D.root.site_mirror, 'Cloudflare 镜像') : '') + '</div></header>';
     h += '<div class="prose">' + D.about.intro + '</div>';
+    var S = D.site || {};
+    if (S.principles && S.principles.length) {
+      h += sectionHead('', '理念', '为什么做这件事', 'principles');
+      h += '<div class="principles">' + S.principles.map(function (p, i) {
+        return '<div class="principle"><div class="num">0' + (i + 1) + '</div><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></div></div>';
+      }).join('') + '</div>';
+      if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
+    }
     D.about.sections.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
-    if (D.site && D.site.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
-    if (D.site && D.site.contributors && D.site.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
-    if (D.site && D.site.recommendations && D.site.recommendations.length) h += sectionHead('', '推荐阅读') + recommendationsHtml();
+    if (S.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
+    if (S.contributors && S.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
     h += '<div class="prose"><h2>关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）。本页可离线打开、无需网络；资源更新后请以仓库为准。</p>' +
+      '<p><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</p>' +
       '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
     return h;
   }
@@ -492,7 +495,13 @@
         h += '</div>';
       }
     });
-    h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div></div>';
+    h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div>';
+    var rec = (D.site && D.site.recommendations) || [];
+    if (rec.length) {
+      h += '<div class="tree-section">推荐阅读</div>';
+      rec.forEach(function (r) { h += '<div class="tree-row tree-course"><a href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="lbl">' + esc(r.title) + '</span></a></div>'; });
+    }
+    h += '</div>';
     var sb = $('#sidebar'), top = sb.scrollTop;
     sb.innerHTML = h; sb.scrollTop = top;
   }
