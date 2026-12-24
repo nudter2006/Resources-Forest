@@ -521,16 +521,36 @@ GO_TEMPLATE = """<!doctype html>
 """
 
 
+def latest_traffic() -> dict:
+    """读取 nav/traffic.csv（由 tools/traffic.py 每天追加）中每个仓库最新一天的 GitHub 近 14 天浏览 / clone。"""
+    path = ROOT / "nav" / "traffic.csv"
+    if not path.exists():
+        return {}
+    latest: dict[str, dict] = {}
+    import csv as _csv
+    with path.open(encoding="utf-8", newline="") as f:
+        for row in _csv.DictReader(f):
+            if row.get("views") == "":
+                continue
+            if row["repo"] not in latest or row["date"] > latest[row["repo"]]["date"]:
+                latest[row["repo"]] = {"date": row["date"], "views": int(row["views"]), "uniques": int(row["unique_viewers"]),
+                                       "clones": int(row["clones"]), "uniqueCloners": int(row["unique_cloners"])}
+    return latest
+
+
 def build(out_path: Path) -> None:
     reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
     repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
+    traffic = latest_traffic()
+    for r in repos:
+        r["traffic"] = traffic.get(r["id"])
     about = about_from_main_readme(MAIN_README.read_text(encoding="utf-8"))
     site_path = ROOT / "nav" / "site.json"          # 站点层文案：口号 / 理念 / 参与 / 贡献者 / 推荐
     site = json.loads(site_path.read_text(encoding="utf-8")) if site_path.exists() else {}
     site.pop("_comment", None)
     data = {
         "generatedAt": dt.date.today().isoformat(),
-        "root": reg["root"],
+        "root": {**reg["root"], "traffic": traffic.get("root")},
         "about": scrub_tree(about),
         "site": scrub_tree(site),
         "repos": repos,

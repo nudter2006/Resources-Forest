@@ -261,7 +261,8 @@
     var h = crumbs([['#/', '资源森林'], r.name]);
     var meta = (r.credits ? '<span>' + esc(r.credits) + '</span>' : '') + r.notes.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('');
     h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(r.title) + '</h1>' +
-      '<div class="page-sub">' + esc(r.name) + ' · ' + r.courses.length + ' 门课程 · ' + r.stats.files + ' 个文件 · ' + fmtSize(r.stats.size) + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') + '</div>' +
+      '<div class="page-sub">' + esc(r.name) + ' · ' + r.courses.length + ' 门课程 · ' + r.stats.files + ' 个文件 · ' + fmtSize(r.stats.size) + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') +
+      (r.traffic ? '<br>GitHub 近 14 天：浏览 ' + r.traffic.views + '（独立 ' + r.traffic.uniques + '）· clone ' + r.traffic.clones + '（独立 ' + r.traffic.uniqueCloners + '）· 截至 ' + esc(r.traffic.date) : '') + '</div>' +
       (r.description ? '<p class="page-desc">' + esc(r.description) + '</p>' : '') + (meta ? '<div class="page-meta">' + meta + '</div>' : '') + '</div>' +
       '<div class="page-actions">' + extLink(r.github, 'GitHub', 'primary') + (r.gitee ? extLink(r.gitee, 'Gitee 镜像') : '') + '</div></header>';
     h += mirrorNotice(r);

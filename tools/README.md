@@ -8,6 +8,7 @@ Resources-Forest/
 ├── nav/site.json           ← 站点文案：口号 / 理念 / 参与 / 贡献者 / 推荐 / OG 标签
 ├── tools/
 │   ├── gen_nav.py          ← Part 1：子仓库 README 顶部导航（总仓库链接 + 树状导航图 SVG）
+│   ├── traffic.py          ← 每天拉取 GitHub 近 14 天浏览 / clone 到 nav/traffic.csv（可注册计划任务）
 │   └── site/               ← Part 2：导航站构建器与前端源码
 │       ├── build.py        ← 扫描 repos/ → 数据 → 组装单文件站点
 │       ├── template.html   ← 页面骨架
@@ -53,6 +54,18 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
 * 构建产物 `docs/index.html` 就是完整站点。GitHub 仓库 **Settings → Pages → Deploy from a branch → main → `/docs`**，保存后地址为 `https://nudter2006.github.io/Resources-Forest/`（即 `nav/repos.json` 中 `root.site`，子仓库 README 与主 README 的导航站链接都指向它）。之后每次 push 自动更新，约 1 分钟生效。
 * 换别的托管（Gitee Pages、Cloudflare Pages 等）只需部署 `docs/` 目录，并把 `root.site` 改成新地址后运行 `python tools/gen_nav.py` 同步 README 链接。
 * 不部署也行：`docs/index.html` 单文件可直接分发（微信 / QQ / 网盘），双击即用。
+
+## GitHub 仓库级流量：`traffic.py`
+
+```bash
+python tools/traffic.py              # 拉取主仓库与各子仓库近 14 天的 GitHub 浏览 / clone，写入 nav/traffic.csv
+python tools/traffic.py --install    # 注册 Windows 计划任务「Resources-Forest Traffic」，每天 09:30 自动拉取
+python tools/traffic.py --uninstall  # 删除计划任务
+```
+
+* GitHub 只提供仓库级、滚动 14 天的 views / clones（没有单文件下载量）；脚本按天把快照存进 CSV，站点构建时读取每个仓库最新一行显示在仓库页。
+* Traffic API 要求对该仓库有 **push 权限**。脚本用本机已登录的 `gh`；无权限的仓库记为空（例如当前账号对 nudter2006 名下的 5 个子仓库只有读权限）。要统计它们，用 nudter2006 登录 `gh auth login`，或给当前账号加写权限。
+* Gitee 没有对应的接口，不拉取。
 
 ## 常见维护流程
 
