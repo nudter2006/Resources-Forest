@@ -33,7 +33,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
-REPOS_DIR = ROOT / "repos"
+REPOS_DIR = Path(os.environ.get("RF_REPOS_DIR") or ROOT / "repos")   # 可用环境变量 RF_REPOS_DIR 指向另一份（如 blobless）克隆
 REGISTRY = ROOT / "nav" / "repos.json"
 SITE_DIR = Path(__file__).resolve().parent
 MAIN_README = ROOT / "README.md"
@@ -52,9 +52,19 @@ def git(repo_dir: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True, check=True).stdout.decode("utf-8")
 
 
-def tracked_files(repo_dir: Path) -> list[str]:
-    out = git(repo_dir, "ls-files", "-z")
-    return [f for f in out.split("\0") if f and f not in EXCLUDE_TOP_FILES and not f.startswith(EXCLUDE_PREFIXES)]
+def tracked_files(repo_dir: Path) -> list[tuple[str, int]]:
+    """HEAD 中已跟踪的文件及大小（来自 git ls-tree，因此 blobless 克隆无需下载附件也能构建）。"""
+    out = git(repo_dir, "ls-tree", "-r", "-l", "-z", "HEAD")
+    files = []
+    for entry in out.split("\0"):
+        if not entry:
+            continue
+        meta, path = entry.split("\t", 1)
+        parts = meta.split()
+        size = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0   # blob 才有 size
+        if path not in EXCLUDE_TOP_FILES and not path.startswith(EXCLUDE_PREFIXES):
+            files.append((path, size))
+    return files
 
 
 def owner_repo(url: str) -> tuple[str, str]:
@@ -389,21 +399,23 @@ def scan_repo(reg_root: dict, r: dict) -> dict:
     if r.get("gitee"):
         gitee_owner, gitee_repo = owner_repo(r["gitee"])
 
-    meta = repo_readme_meta((repo_dir / "README.md").read_text(encoding="utf-8"))
+    readme_path = repo_dir / "README.md"
+    meta = repo_readme_meta(readme_path.read_text(encoding="utf-8")) if readme_path.exists() else repo_readme_meta("# 资源")
     by_name = {o["name"]: o for o in meta["overview"]}
 
     courses: dict[str, list] = {}
     root_files: list = []
-    for f in files:
+    for f, size in files:   # 大小来自 git ls-tree；本地有文件时以磁盘为准
         parts = f.split("/")
-        try:
-            size = os.path.getsize(repo_dir / f)
-        except OSError:
-            size = 0
+        if (repo_dir / f).exists():
+            try:
+                size = os.path.getsize(repo_dir / f)
+            except OSError:
+                pass
         if len(parts) == 1:
             root_files.append([parts[0], size])
         else:
-            courses.setdefault(parts[0], []).append([ "/".join(parts[1:]), size])
+            courses.setdefault(parts[0], []).append(["/".join(parts[1:]), size])
 
     course_list = []
     for name, flist in courses.items():

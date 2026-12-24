@@ -44,14 +44,23 @@ def git(*args: str) -> None:
     subprocess.run(["git", *args], cwd=ROOT, check=True)
 
 
+def account_token(account: str) -> str | None:
+    """账号令牌：优先环境变量 GH_TOKEN_<账号大写>（GitHub Actions secrets），否则用本机 gh 已登录账号。"""
+    env_key = "GH_TOKEN_" + re.sub(r"[^A-Z0-9]", "_", account.upper())
+    if os.environ.get(env_key):
+        return os.environ[env_key]
+    tok = subprocess.run(["gh", "auth", "token", "--user", account], capture_output=True, text=True, encoding="utf-8")
+    return tok.stdout.strip() if tok.returncode == 0 and tok.stdout.strip() else None
+
+
 def gh_json(path: str, account: str | None = None):
-    """调用 gh api；指定 account 时用 `gh auth token --user` 取该账号的令牌（GH_TOKEN 优先于当前活跃账号）。"""
+    """调用 gh api；指定 account 时用该账号的令牌（GH_TOKEN 优先于当前活跃账号）。"""
     env = dict(os.environ)
     if account:
-        tok = subprocess.run(["gh", "auth", "token", "--user", account], capture_output=True, text=True, encoding="utf-8")
-        if tok.returncode != 0 or not tok.stdout.strip():
+        token = account_token(account)
+        if not token:
             return None, f"no token for {account}"
-        env["GH_TOKEN"] = tok.stdout.strip()
+        env["GH_TOKEN"] = token
     out = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", env=env)
     if out.returncode != 0:
         return None, (out.stderr or "").strip().splitlines()[-1] if (out.stderr or "").strip() else "error"

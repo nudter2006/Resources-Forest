@@ -1,0 +1,60 @@
+name: Traffic
+
+# 每天 09:30（北京时间）在 GitHub 服务器上：拉取 8 个仓库的 GitHub 流量 → 逐日累计 → 重建站点 → commit + push
+# 不依赖任何人的电脑。推送使用 nudter2006 的令牌（仓库 secret），因此会正常触发 GitHub Pages 与 Cloudflare 重新部署。
+on:
+  schedule:
+    - cron: "30 1 * * *"      # UTC 01:30 = 北京时间 09:30
+  workflow_dispatch:           # 也允许在 Actions 页面手动运行
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traffic
+  cancel-in-progress: false
+
+jobs:
+  traffic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_TOKEN_NUDTER2006 }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # blobless 克隆：只取目录树 + README，不下载附件（构建只需要文件清单、大小与 README 文本）
+      - name: Fetch sub-repositories (trees + README only)
+        run: |
+          python - <<'EOF'
+          import json, subprocess, pathlib, time
+          reg = json.load(open('nav/repos.json', encoding='utf-8'))
+          for r in reg['repos']:
+              d = pathlib.Path('repos') / r['dir']
+              subprocess.run(['git', 'clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout',
+                              r['github'] + '.git', str(d)], check=True)
+              names = subprocess.run(['git', '-C', str(d), 'ls-tree', '-r', '--name-only', 'HEAD'],
+                                     capture_output=True, text=True, encoding='utf-8').stdout.split('\n')
+              readmes = [n for n in names if n.endswith('README.md')]
+              for attempt in range(3):                      # 懒加载 blob 偶发网络失败，重试
+                  if subprocess.run(['git', '-C', str(d), 'checkout', 'HEAD', '--', *readmes]).returncode == 0:
+                      break
+                  time.sleep(5)
+              else:
+                  raise SystemExit(f'checkout READMEs failed for {r["dir"]}')
+              print(f"{r['dir']}: {len([n for n in names if n])} files, {len(readmes)} READMEs")
+          EOF
+
+      - name: Pull traffic, rebuild site, commit and push
+        env:
+          GH_TOKEN_NUDTER2006: ${{ secrets.GH_TOKEN_NUDTER2006 }}
+          GH_TOKEN_GEEKCHEN01: ${{ secrets.GH_TOKEN_GEEKCHEN01 }}
+        run: python tools/traffic.py --commit
