@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>正在跳转到下载地址… · 资源森林</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#525252;background:#fff}main{text-align:center}a{color:#0a0a0a}</style>
+
+</head>
+<body>
+<main>
+<p id="msg">正在跳转到下载地址…</p>
+<p><a id="fallback" rel="noopener">没有自动跳转？点这里</a></p>
+</main>
+<script>
+(function () {
+  var allowed = /(^|\.)(github\.com|githubusercontent\.com|gitee\.com)$/;
+  var u = new URLSearchParams(location.search).get('u') || '', target = null;
+  try { target = new URL(u); } catch (e) {}
+  if (!target || !allowed.test(target.hostname)) {
+    document.getElementById('msg').textContent = '无效的下载链接。';
+    var f = document.getElementById('fallback'); f.parentNode.removeChild(f);
+    return;
+  }
+  var a = document.getElementById('fallback'); a.href = target.href; a.target = '_blank';
+  var label; try { label = decodeURIComponent(target.pathname); } catch (e) { label = target.pathname; }
+  function go() { location.replace(target.href); }
+  if (!window.__rfTrack) { go(); return; }
+  // count.js 为异步加载：最多等 1.2 秒让它就绪，再发事件并跳转
+  var tries = 0;
+  (function send() {
+    if (window.goatcounter || window.umami || tries >= 8) {
+      try { window.__rfTrack('download', label); } catch (e) {}
+      setTimeout(go, 350);
+      return;
+    }
+    tries++; setTimeout(send, 150);
+  })();
+})();
+</script>
+</body>
+</html>

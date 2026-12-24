@@ -44,7 +44,8 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
   * 也可直接发布为 GitHub Pages：仓库 **Settings → Pages → Deploy from a branch → main → /docs**。
 * 功能：首页「宣言 + 目录」（口号、大数字统计、按学科卡片、理念、参与方式、贡献者、推荐阅读——文案来自 `nav/site.json`）、左侧可折叠目录树（仓库 → 课程）、按课程 / 文件名 / 年份的离线搜索、课程页文件树（类型徽标、大小、年份标签、按年份或「真题」筛选）、每个文件的「查看 / 原文件」链接、GitHub ⇄ Gitee 镜像一键切换、可自定义的下载加速前缀、深浅色、移动端适配。
 * 子仓库内容更新后，重新运行一次构建即可。
-* **访问统计（GoatCounter，可选）**：在 `nav/site.json` 的 `analytics` 里填入 `code`（即 GoatCounter 注册时选择的子域名，`https://<code>.goatcounter.com`），重新构建即注入脚本：自动统计访问量（PV），并把每次「下载 ↓」点击记为 `download` 事件（附带文件路径），在 GoatCounter 后台「Events」里按文件查看下载量。`code` 为空或 `provider` 为 `none` 时不注入任何第三方脚本。
+* **访问统计（GoatCounter，可选）**：在 `nav/site.json` 的 `analytics` 里填入 `code`（即 GoatCounter 注册时选择的子域名，`https://<code>.goatcounter.com`），重新构建即注入脚本。`code` 为空或 `provider` 为 `none` 时不注入任何第三方脚本。
+  能统计到什么：① 导航站的访问量（PV/UV，按页面）；② 站内每次点击指向 GitHub / Gitee 的外链（事件 `github` / `gitee`，带路径）；③ 「下载 ↓」点击（事件 `download`，带文件路径）——`downloadRedirect: true` 时链接经由同目录的 `go.html` 计数跳转页，因此从 README 或分享链接进入下载也能记到。**记不到**：用户在 github.com / gitee.com 页面里直接用站内按钮下载（第三方脚本看不见，GitHub 也不公开单文件下载量）。
   注册：打开 <https://www.goatcounter.com/signup> → 填一个子域名（如 `rforest`）、邮箱、密码 → 把子域名填进 `code`。个人用途免费（≤10 万 PV/月），无 cookie。
 
 ## 发布

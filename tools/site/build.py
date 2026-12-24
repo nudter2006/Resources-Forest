@@ -434,6 +434,53 @@ def analytics_tag(cfg: dict) -> str:
     return ""
 
 
+# 计数跳转页：go.html?u=<raw 地址> —— 先记一条 download 事件，再跳转到 GitHub / Gitee 下载；仅允许白名单主机，防止被当作开放重定向。
+GO_TEMPLATE = """<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>正在跳转到下载地址… · 资源森林</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#525252;background:#fff}main{text-align:center}a{color:#0a0a0a}</style>
+{{ANALYTICS}}
+</head>
+<body>
+<main>
+<p id="msg">正在跳转到下载地址…</p>
+<p><a id="fallback" rel="noopener">没有自动跳转？点这里</a></p>
+</main>
+<script>
+(function () {
+  var allowed = /(^|\\.)(github\\.com|githubusercontent\\.com|gitee\\.com)$/;
+  var u = new URLSearchParams(location.search).get('u') || '', target = null;
+  try { target = new URL(u); } catch (e) {}
+  if (!target || !allowed.test(target.hostname)) {
+    document.getElementById('msg').textContent = '无效的下载链接。';
+    var f = document.getElementById('fallback'); f.parentNode.removeChild(f);
+    return;
+  }
+  var a = document.getElementById('fallback'); a.href = target.href; a.target = '_blank';
+  var label; try { label = decodeURIComponent(target.pathname); } catch (e) { label = target.pathname; }
+  function go() { location.replace(target.href); }
+  if (!window.__rfTrack) { go(); return; }
+  // count.js 为异步加载：最多等 1.2 秒让它就绪，再发事件并跳转
+  var tries = 0;
+  (function send() {
+    if (window.goatcounter || window.umami || tries >= 8) {
+      try { window.__rfTrack('download', label); } catch (e) {}
+      setTimeout(go, 350);
+      return;
+    }
+    tries++; setTimeout(send, 150);
+  })();
+})();
+</script>
+</body>
+</html>
+"""
+
+
 def build(out_path: Path) -> None:
     reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
     repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
@@ -461,10 +508,13 @@ def build(out_path: Path) -> None:
                .replace("{{ANALYTICS}}", analytics_tag(site.get("analytics"))))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(page, encoding="utf-8", newline="\n")
+    # 计数跳转页与站点同目录（导航站的「下载」链接经由它记录 download 事件后再跳转）
+    go_path = out_path.parent / "go.html"
+    go_path.write_text(GO_TEMPLATE.replace("{{ANALYTICS}}", analytics_tag(site.get("analytics"))), encoding="utf-8", newline="\n")
 
     n_courses = sum(len(r["courses"]) for r in repos)
     n_files = sum(len(c["files"]) for r in repos for c in r["courses"]) + sum(len(r["rootFiles"]) for r in repos)
-    print(f"已生成 {out_path.relative_to(ROOT)}  ({out_path.stat().st_size / 1024:.0f} KB)")
+    print(f"已生成 {out_path.relative_to(ROOT)}  ({out_path.stat().st_size / 1024:.0f} KB) + {go_path.name}")
     print(f"  仓库 {len(repos)} · 课程 {n_courses} · 文件 {n_files}")
     for r in repos:
         print(f"  - {r['emoji']} {r['name']}: {len(r['courses'])} 课程 / {sum(len(c['files']) for c in r['courses']) + len(r['rootFiles'])} 文件  (branch {r['branch']})")

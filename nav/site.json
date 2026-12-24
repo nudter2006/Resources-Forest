@@ -69,8 +69,9 @@
     "title": "NUDT 资源森林 — 减少考试消耗，把时间还给自己",
     "description": "国防科技大学课程学习资源索引：历年真题、练习题、课件，7 个学科仓库，支持离线检索与 Gitee 镜像下载。"
   },
+  "downloadRedirect": true,
   "analytics": {
-    "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码（即 https://<code>.goatcounter.com 的子域名）或 Umami website id。code 为空或 provider 为 none 时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV，并把每个「下载 ↓」点击记为 download 事件（含文件路径）。",
+    "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码（即 https://<code>.goatcounter.com 的子域名）或 Umami website id。code 为空或 provider 为 none 时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV；站内每次点击指向 GitHub / Gitee 的外链记为 github / gitee 事件；「下载 ↓」经 go.html 计数跳转页记为 download 事件（含文件路径），后台 Events 页按文件查看。downloadRedirect 为 true 时「下载」链接经由 go.html（离线 file:// 打开时直连）。",
     "provider": "goatcounter",
     "code": ""
   }

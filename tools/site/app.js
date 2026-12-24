@@ -112,7 +112,10 @@
   function fileUrl(r, path, kind) { return useGitee(r) ? giteeUrl(r, path, kind) : ghUrl(r, path, kind); }
   function dlUrl(r, path) {
     var u = fileUrl(r, path, 'raw');
-    return (state.mirror === 'github' && state.accel) ? state.accel.replace(/\/?$/, '/') + u : u;
+    if (state.mirror === 'github' && state.accel) return state.accel.replace(/\/?$/, '/') + u;   // 加速前缀直接拼接
+    // 计数跳转：经由站点上的 go.html 记一条 download 事件再跳转（离线 file:// 打开时直连）
+    if (D.site && D.site.downloadRedirect && D.root && D.root.site && location.protocol !== 'file:') return D.root.site.replace(/\/?$/, '/') + 'go.html?u=' + encodeURIComponent(u);
+    return u;
   }
   function repoPath(id) { return '#/repo/' + encodeURIComponent(id); }
   function coursePath(r, c) { return '#/course/' + encodeURIComponent(r.id) + '/' + encodeURIComponent(c.name); }
@@ -482,6 +485,17 @@
   function bind() {
     window.addEventListener('hashchange', route);
 
+    // 外链点击统计（仅在构建时配置了 analytics 时存在 __rfTrack）：经 go.html 跳转的下载由跳转页记，避免重复
+    document.addEventListener('click', function (e) {
+      if (!window.__rfTrack) return;
+      var a = e.target.closest('a[href^="http"]');
+      if (!a) return;
+      try {
+        if (a.classList.contains('dl')) { if (!/go\.html\?u=/.test(a.href)) window.__rfTrack('download', (state.route.repo ? state.route.repo.id + '/' : '') + (a.dataset.track || '')); }
+        else { var u = new URL(a.href); window.__rfTrack(/github|githubusercontent/.test(u.hostname) ? 'github' : /gitee/.test(u.hostname) ? 'gitee' : 'outbound', u.pathname); }
+      } catch (err) { /* 统计失败不影响跳转 */ }
+    });
+
     $('#menu-btn').addEventListener('click', function () {
       var open = $('#sidebar').classList.toggle('open');
       $('#backdrop').classList.toggle('show', open);
@@ -521,8 +535,6 @@
         if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         return;
       }
-      var dl = e.target.closest('a.dl');   // 下载量统计：仅在构建时配置了 analytics 才有 __rfTrack
-      if (dl && window.__rfTrack) { try { window.__rfTrack('download', (state.route.repo ? state.route.repo.id + '/' : '') + dl.dataset.track); } catch (err) { /* 统计失败不影响下载 */ } }
       var dir = e.target.closest('.dir');
       if (dir && !e.target.closest('a')) {
         var path = dir.dataset.dir, open = dir.classList.toggle('open');
