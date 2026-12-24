@@ -123,17 +123,14 @@ def render_block(reg: dict, cur: dict) -> str:
     for i, r in enumerate(repos):
         label = f'{i + 1}. {r["name"]}'
         siblings.append(f"**{label}**" if r["id"] == cur["id"] else f"[{label}]({r['github']})")
-    lines = [
-        f"{MARK_START} — 由 Resources-Forest/tools/gen_nav.py 生成，请勿手动编辑本区块 -->",
-        head,
-        ">",
-        f"> ![资源森林导航 — 当前位于：{idx + 1}. {cur['name']}]({SVG_DIR}/{SVG_NAME})",
-        ">",
-    ]
-    if root.get("site"):  # 导航站（GitHub Pages）；未配置则省略此段
+    lines = [f"{MARK_START} — 由 Resources-Forest/tools/gen_nav.py 生成，请勿手动编辑本区块 -->"]
+    if root.get("site"):  # 两个网页地址放在最前面
         mirror = f" ｜ [Cloudflare 镜像]({root['site_mirror']})" if root.get("site_mirror") else ""
-        lines.append(f"> **导航站** · [在线浏览、搜索全部课程与真题]({root['site']}){mirror}（离线版见主仓库 `docs/index.html`）")
+        lines.append(f"> **导航站** [GitHub Pages]({root['site']}){mirror} —— 在线浏览、搜索全部课程与真题")
         lines.append(">")
+    lines += [head, ">"]
+    lines.append(f"> ![资源森林导航 — 当前位于：{idx + 1}. {cur['name']}]({SVG_DIR}/{SVG_NAME})")
+    lines.append(">")
     lines.append("> " + " · ".join(siblings))
     lines.append(MARK_END)
     return "\n".join(lines)

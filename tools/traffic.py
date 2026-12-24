@@ -148,9 +148,10 @@ def summary() -> None:
 
 
 def install_task() -> None:
+    """注册每天 09:30 的计划任务，带 --commit：拉取 → 重建站点 → commit + push（线上累计数字零手工更新）。"""
     python = Path(sys.executable)
     script = Path(__file__).resolve()
-    cmd = f'"{python}" "{script}"'
+    cmd = f'"{python}" "{script}" --commit'
     r = subprocess.run(["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", "09:30", "/TN", TASK_NAME, "/TR", cmd],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     print((r.stdout or r.stderr).strip())
@@ -186,14 +187,14 @@ def main() -> None:
     n = merge_daily(daily)
     print(f"已写入 {CSV.relative_to(ROOT)}；逐日明细 {DAILY.relative_to(ROOT)}（{n} 行）")
     if a.commit:
-        git("add", str(CSV.relative_to(ROOT)), str(DAILY.relative_to(ROOT)))
+        subprocess.run([sys.executable, str(ROOT / "tools" / "site" / "build.py")], cwd=ROOT, check=True)
+        git("add", "nav/traffic.csv", "nav/traffic_daily.csv", "docs/index.html", "docs/go.html")
         if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode != 0:   # 有变化才提交
-            git("commit", "-q", "-m", f"chore: GitHub 流量数据更新（{dt.date.today().isoformat()}）")
-            subprocess.run([sys.executable, str(ROOT / "tools" / "site" / "build.py")], cwd=ROOT, check=True)
-            git("add", "docs/index.html", "docs/go.html")
-            git("commit", "-q", "-m", "chore: 重建站点（流量累计）")
+            git("commit", "-q", "-m", f"chore: 流量数据更新（{dt.date.today().isoformat()}）")
             git("push", "origin", "main")
             print("已提交并推送，站点将在约 1 分钟后更新")
+        else:
+            print("无变化，跳过提交")
 
 
 if __name__ == "__main__":

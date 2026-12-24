@@ -62,7 +62,7 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
 python tools/traffic.py              # 拉取近 14 天浏览 / clone → nav/traffic.csv（快照）+ nav/traffic_daily.csv（逐日明细）
 python tools/traffic.py --commit     # 拉取后重建站点并 commit + push，线上累计数字随之更新
 python tools/traffic.py --summary    # 打印逐日累计汇总
-python tools/traffic.py --install    # 注册 Windows 计划任务「Resources-Forest Traffic」，每天 09:30 自动拉取
+python tools/traffic.py --install    # 注册 Windows 计划任务「Resources-Forest Traffic」：每天 09:30 拉取 → 重建站点 → commit + push
 python tools/traffic.py --uninstall  # 删除计划任务
 ```
 

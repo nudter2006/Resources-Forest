@@ -897,25 +897,21 @@ img { max-width: 100%; }
   function sectionHead(num, title, sub, id) {
     return '<div class="section-head"' + (id ? ' id="' + id + '"' : '') + '>' + (num ? '<span class="section-num">' + num + ' —</span>' : '') + '<h2>' + title + '</h2>' + (sub ? '<span class="muted">' + sub + '</span>' : '') + '</div>';
   }
+  /* 首页统计：总访问 = 导航站访问 + GitHub 仓库浏览 + Gitee 镜像访问；总下载 = 导航站下载 + GitHub clone + Gitee ZIP。
+     静态基数来自每日快照（GitHub 逐日累计、Gitee 人工录入），导航站自身的数字由 GoatCounter 公开计数接口实时叠加。 */
+  function statsBase() {
+    var c = D.root.trafficCumulative, g = D.site && D.site.giteeStats;
+    return { visits: (c ? c.views : 0) + (g && g.ip ? +g.ip : 0) || 0, downloads: (c ? c.clones : 0) + (g && g.zip ? +g.zip : 0) || 0 };
+  }
   function statsRow() {
     var items = [[D.repos.length, '学科仓库'], [TOTAL.courses, '门课程'], [TOTAL.files, '份文件'], [TOTAL.years.length ? yrange(TOTAL.years) : '—', '真题年份']];
-    var live = liveStatsEnabled();
+    var b = statsBase();
+    var tipV = '导航站访问 + GitHub 仓库浏览 + Gitee 镜像访问', tipD = '导航站下载 + GitHub clone（含爬虫）+ Gitee ZIP 下载';
     return '<div class="stats-row">' + items.map(function (s) { return '<div class="stat-item"><div class="stat-num">' + s[0] + '</div><div class="stat-label">' + s[1] + '</div></div>'; }).join('') +
-      (live ? '<div class="stat-item stat-live" title="由 GoatCounter 实时统计（总访问不含下载）"><div class="stat-num" id="stat-visits">—</div><div class="stat-label">总访问</div></div>' +
-                '<div class="stat-item stat-live" title="经导航站发生的下载次数，实时统计"><div class="stat-num" id="stat-downloads">—</div><div class="stat-label">下载</div></div>' : '') + '</div>';
+      '<div class="stat-item' + (liveStatsEnabled() ? ' stat-live' : '') + '" title="' + tipV + '"><div class="stat-num" id="stat-visits">' + b.visits + '</div><div class="stat-label">总访问</div></div>' +
+      '<div class="stat-item' + (liveStatsEnabled() ? ' stat-live' : '') + '" title="' + tipD + '"><div class="stat-num" id="stat-downloads">' + b.downloads + '</div><div class="stat-label">总下载</div></div></div>';
   }
-  /* 数据汇总：GitHub 仓库累计（逐日记录，永久）+ 近 14 天；Gitee 镜像（人工录入）；合计 */
-  function statsBlock() {
-    var c = D.root.trafficCumulative, g = D.site && D.site.giteeStats, t = D.root.trafficTotal, rows = [];
-    if (c) rows.push(['GitHub 仓库', '累计浏览 <b>' + c.views + '</b>（独立 <b>' + c.uniques + '</b>）· clone <b>' + c.clones + '</b>（独立 <b>' + c.uniqueCloners + '</b>）' +
-      ' · ' + c.repos + ' 个仓库，自 ' + esc(c.since) + ' 起逐日记录' + (t ? '；近 14 天 浏览 ' + t.views + ' · clone ' + t.clones : '')]);
-    if (g && g.ip != null) rows.push(['Gitee 镜像', '访问 <b>' + (+g.ip || 0) + '</b> · ZIP 下载 <b>' + (+g.zip || 0) + '</b>' + (g.pull ? ' · Pull <b>' + (+g.pull) + '</b>' : '') + ' · 人工录入，截至 ' + esc(g.date || '—')]);
-    if (c && g && g.ip != null) rows.push(['合计', '仓库访问 <b>' + (c.views + (+g.ip || 0)) + '</b>（GitHub ' + c.views + ' + Gitee ' + (+g.ip || 0) + '）· 代码获取 clone <b>' + c.clones + '</b> + ZIP <b>' + (+g.zip || 0) + '</b>']);
-    return rows.length ? '<div class="stat-block">' + rows.map(function (r) {
-      return '<div class="stat-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
-    }).join('') + '</div>' : '';
-  }
-  /* 实时统计：GoatCounter 公开计数接口 /counter/<path>.json（需在后台开启“允许添加访客计数”）；离线或未配置时不显示 */
+  /* 实时叠加：GoatCounter 公开计数接口 /counter/<path>.json（需在后台开启“允许添加访客计数”）；离线或未配置时只显示静态基数 */
   function liveStatsEnabled() {
     var a = D.site && D.site.analytics;
     return !!(a && a.provider === 'goatcounter' && a.code && location.protocol !== 'file:');
@@ -923,12 +919,13 @@ img { max-width: 100%; }
   function loadLiveStats() {
     if (!liveStatsEnabled() || !$('#stat-visits')) return;
     var base = 'https://' + D.site.analytics.code + '.goatcounter.com/counter/';
+    var b = statsBase();
     var get = function (p) { return fetch(base + p).then(function (r) { return r.json(); }); };
     Promise.all([get('TOTAL.json'), get('download.json').catch(function () { return null; })]).then(function (res) {
       var total = +res[0].count || 0, dl = res[1] ? (+res[1].count || 0) : 0;
-      $('#stat-visits').textContent = String(Math.max(total - dl, 0));
-      $('#stat-downloads').textContent = String(dl);
-    }).catch(function () { /* 取不到就保持“—” */ });
+      $('#stat-visits').textContent = String(b.visits + Math.max(total - dl, 0));
+      $('#stat-downloads').textContent = String(b.downloads + dl);
+    }).catch(function () { /* 取不到就保持静态基数 */ });
   }
   /* 参与 / 贡献者 / 推荐：内容来自 nav/site.json（D.site） */
   function joinHtml() {
@@ -956,7 +953,7 @@ img { max-width: 100%; }
     h += '<h1>' + esc(S.slogan || '资源森林').replace(/\n/g, '<br>') + '</h1>';
     if (S.lead) h += '<p class="lead">' + esc(S.lead) + '</p>';
     h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#" data-scroll="join">参与贡献</a></div>';
-    h += statsRow() + statsBlock() + '</section>';
+    h += statsRow() + '</section>';
     h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入仓库', 'catalog');
     h += '<div class="rows">' + D.repos.map(repoRow).join('') + '</div>';
     h += '<div class="notice info" style="margin-top:14px"><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</div>';
