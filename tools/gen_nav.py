@@ -131,7 +131,8 @@ def render_block(reg: dict, cur: dict) -> str:
         ">",
     ]
     if root.get("site"):  # 导航站（GitHub Pages）；未配置则省略此段
-        lines.append(f"> 🌐 **导航站** · [在线浏览、搜索全部课程与真题]({root['site']})（离线版见主仓库 `docs/index.html`）")
+        mirror = f" ｜ [Cloudflare 镜像]({root['site_mirror']})" if root.get("site_mirror") else ""
+        lines.append(f"> 🌐 **导航站** · [在线浏览、搜索全部课程与真题]({root['site']}){mirror}（离线版见主仓库 `docs/index.html`）")
         lines.append(">")
     lines.append("> " + " · ".join(siblings))
     lines.append(MARK_END)

@@ -53,6 +53,7 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
 
 * 构建产物 `docs/index.html` 就是完整站点。GitHub 仓库 **Settings → Pages → Deploy from a branch → main → `/docs`**，保存后地址为 `https://nudter2006.github.io/Resources-Forest/`（即 `nav/repos.json` 中 `root.site`，子仓库 README 与主 README 的导航站链接都指向它）。之后每次 push 自动更新，约 1 分钟生效。
 * 换别的托管（Gitee Pages、Cloudflare Pages 等）只需部署 `docs/` 目录，并把 `root.site` 改成新地址后运行 `python tools/gen_nav.py` 同步 README 链接。
+* **Cloudflare Pages 镜像（已配置）**：控制台已绑定 GitHub 仓库 `nudter2006/Resources-Forest`（输出目录 `docs`，无构建命令），每次 push 自动重新部署到 <https://resources-forest.pages.dev/>。地址记录在 `nav/repos.json` 的 `root.site_mirror`，显示在关于页按钮、页脚与各 README 的导航行。
 * 不部署也行：`docs/index.html` 单文件可直接分发（微信 / QQ / 网盘），双击即用。
 
 ## GitHub 仓库级流量：`traffic.py`

@@ -358,7 +358,7 @@
   function viewAbout() {
     var h = crumbs([['#/', '资源森林'], '关于']);
     h += '<header class="page-head"><div class="page-head-main"><h1>关于资源森林</h1><div class="page-sub">' + esc(D.root.name) + ' · README 更新于 ' + esc(D.about.updated || '—') + '</div></div>' +
-      '<div class="page-actions">' + extLink(D.root.github, 'GitHub', 'primary') + (D.root.gitee ? extLink(D.root.gitee, 'Gitee 镜像') : '') + '</div></header>';
+      '<div class="page-actions">' + extLink(D.root.github, 'GitHub', 'primary') + (D.root.gitee ? extLink(D.root.gitee, 'Gitee 镜像') : '') + (D.root.site_mirror ? extLink(D.root.site_mirror, 'Cloudflare 镜像') : '') + '</div></header>';
     h += '<div class="prose">' + D.about.intro + '</div>';
     D.about.sections.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
     if (D.site && D.site.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
