@@ -8,9 +8,10 @@ traffic.py — 拉取主仓库与各子仓库的 GitHub Traffic，保存两份�
 
 用法：
     python tools/traffic.py              拉取一次并写入（同一天重复运行会覆盖当天记录）
+    python tools/traffic.py --commit     拉取后重建站点并 commit + push，让线上累计数字更新
+    python tools/traffic.py --summary    打印累计汇总
     python tools/traffic.py --install    注册 Windows 计划任务「Resources-Forest Traffic」，每天 09:30 自动拉取
     python tools/traffic.py --uninstall  删除计划任务
-    python tools/traffic.py --summary    打印累计汇总
 
 说明：
     * GitHub 只提供仓库级、滚动 14 天的 views / clones（没有单文件下载量）。每日快照让 14 天窗口在过期前被"定格"：
@@ -37,6 +38,10 @@ DAILY = ROOT / "nav" / "traffic_daily.csv"
 TASK_NAME = "Resources-Forest Traffic"
 # 多账号：按顺序尝试，用第一个对该仓库有 push 权限的账号（本机 gh 需已登录这些账号）
 ACCOUNTS = ["nudter2006", "geekChen01"]
+
+
+def git(*args: str) -> None:
+    subprocess.run(["git", *args], cwd=ROOT, check=True)
 
 
 def gh_json(path: str, account: str | None = None):
@@ -167,6 +172,7 @@ def main() -> None:
     ap.add_argument("--install", action="store_true", help="注册每天 09:30 的计划任务")
     ap.add_argument("--uninstall", action="store_true", help="删除计划任务")
     ap.add_argument("--summary", action="store_true", help="打印逐日累计汇总")
+    ap.add_argument("--commit", action="store_true", help="拉取后重建站点并 commit + push（让线上的累计数字随之更新）")
     a = ap.parse_args()
     if a.uninstall:
         uninstall_task(); return
@@ -179,6 +185,15 @@ def main() -> None:
     merge(rows)
     n = merge_daily(daily)
     print(f"已写入 {CSV.relative_to(ROOT)}；逐日明细 {DAILY.relative_to(ROOT)}（{n} 行）")
+    if a.commit:
+        git("add", str(CSV.relative_to(ROOT)), str(DAILY.relative_to(ROOT)))
+        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode != 0:   # 有变化才提交
+            git("commit", "-q", "-m", f"chore: GitHub 流量数据更新（{dt.date.today().isoformat()}）")
+            subprocess.run([sys.executable, str(ROOT / "tools" / "site" / "build.py")], cwd=ROOT, check=True)
+            git("add", "docs/index.html", "docs/go.html")
+            git("commit", "-q", "-m", "chore: 重建站点（流量累计）")
+            git("push", "origin", "main")
+            print("已提交并推送，站点将在约 1 分钟后更新")
 
 
 if __name__ == "__main__":

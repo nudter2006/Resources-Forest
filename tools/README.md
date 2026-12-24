@@ -59,13 +59,16 @@ python tools/site/build.py --out 单文件副本.html   # 另存一份用于分�
 ## GitHub 仓库级流量：`traffic.py`
 
 ```bash
-python tools/traffic.py              # 拉取主仓库与各子仓库近 14 天的 GitHub 浏览 / clone，写入 nav/traffic.csv
+python tools/traffic.py              # 拉取近 14 天浏览 / clone → nav/traffic.csv（快照）+ nav/traffic_daily.csv（逐日明细）
+python tools/traffic.py --commit     # 拉取后重建站点并 commit + push，线上累计数字随之更新
+python tools/traffic.py --summary    # 打印逐日累计汇总
 python tools/traffic.py --install    # 注册 Windows 计划任务「Resources-Forest Traffic」，每天 09:30 自动拉取
 python tools/traffic.py --uninstall  # 删除计划任务
 ```
 
-* GitHub 只提供仓库级、滚动 14 天的 views / clones（没有单文件下载量）；脚本按天把快照存进 CSV，站点构建时读取每个仓库最新一行显示在仓库页。
-* Traffic API 要求对该仓库有 **push 权限**。脚本用本机已登录的 `gh`；无权限的仓库记为空（例如当前账号对 nudter2006 名下的 5 个子仓库只有读权限）。要统计它们，用 nudter2006 登录 `gh auth login`，或给当前账号加写权限。
+* GitHub 只提供仓库级、滚动 14 天的 views / clones（没有单文件下载量），过期即消失。脚本把 API 返回的**按天明细**写进 `nav/traffic_daily.csv`（同一天覆盖写入、最终定格），因此得到永久累计；只要两次拉取间隔不超过 13 天，逐日历史就不会断。仓库页同时显示"近 14 天"与"累计"。
+* 首页「数据汇总」= GitHub 累计（8 个仓库合计）+ Gitee 镜像（`nav/site.json` 的 `giteeStats`，人工从 Gitee 仓库「访问」页抄录）+ 合计。
+* Traffic API 要求对该仓库有 **push 权限**。脚本按 `ACCOUNTS` 顺序尝试本机 gh 已登录的账号（当前为 nudter2006、geekChen01），用第一个有权限的账号拉取；全部无权限的仓库记为空。
 * Gitee 没有对应的接口，不拉取。
 
 ## 常见维护流程
