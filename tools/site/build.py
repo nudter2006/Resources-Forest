@@ -368,7 +368,7 @@ def course_readme(text: str) -> tuple[str, str, str]:
     term = strip_md(m.group(1)) if m else ""
     body = re.sub(r"^#\s+[^\n]+\n?", "", text.replace("\r\n", "\n"), count=1)
     rendered = md_to_html(body)
-    plain = re.sub(r"<[^>]+>", " ", re.sub(r"<pre>.*?</pre>", " ", rendered, flags=re.S))   # 摘要跳过代码块（目录树）
+    plain = re.sub(r"<[^>]+>", " ", re.sub(r"<(pre|table|ul|ol)>.*?</\1>", " ", rendered, flags=re.S))   # 摘要只取正文段落
     brief = re.sub(r"\s+", " ", html.unescape(plain)).strip()
     brief = re.sub(r"[├└│─]+", " ", brief)
     brief = re.sub(r"\s{2,}", " ", brief).strip()
