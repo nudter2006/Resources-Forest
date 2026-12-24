@@ -11,7 +11,8 @@ traffic.py — 拉取主仓库与各子仓库的 GitHub Traffic（近 14 天浏�
 说明：
     * GitHub 只提供仓库级、滚动 14 天的 views / clones，不提供单文件下载量；本脚本按天把快照存进 CSV，
       站点构建时读取每个仓库最新一行，显示在仓库页（「GitHub 近 14 天浏览 / clone」）。
-    * Traffic API 要求对该仓库有 push 权限。使用本机已登录的 gh CLI；无权限的仓库记为空并在输出中标注。
+    * Traffic API 要求对该仓库有 push 权限。脚本按 ACCOUNTS 顺序尝试本机 gh 已登录的账号（见下方列表），
+      用第一个有权限的账号拉取；全部无权限的仓库记为空并在输出中标注。
     * Gitee 没有对应的下载量接口，不拉取。
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,10 +31,19 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "nav" / "repos.json"
 CSV = ROOT / "nav" / "traffic.csv"
 TASK_NAME = "Resources-Forest Traffic"
+# 多账号：按顺序尝试，用第一个对该仓库有 push 权限的账号（本机 gh 需已登录这些账号）
+ACCOUNTS = ["nudter2006", "geekChen01"]
 
 
-def gh_json(path: str):
-    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8")
+def gh_json(path: str, account: str | None = None):
+    """调用 gh api；指定 account 时用 `gh auth token --user` 取该账号的令牌（GH_TOKEN 优先于当前活跃账号）。"""
+    env = dict(os.environ)
+    if account:
+        tok = subprocess.run(["gh", "auth", "token", "--user", account], capture_output=True, text=True, encoding="utf-8")
+        if tok.returncode != 0 or not tok.stdout.strip():
+            return None, f"no token for {account}"
+        env["GH_TOKEN"] = tok.stdout.strip()
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", env=env)
     if out.returncode != 0:
         return None, (out.stderr or "").strip().splitlines()[-1] if (out.stderr or "").strip() else "error"
     return json.loads(out.stdout), None
@@ -54,13 +65,20 @@ def fetch() -> list[dict]:
     today = dt.date.today().isoformat()
     rows = []
     for rid, slug in targets():
-        views, err1 = gh_json(f"repos/{slug}/traffic/views")
-        clones, err2 = gh_json(f"repos/{slug}/traffic/clones")
+        views = clones = None
+        used, err = "", ""
+        for account in ACCOUNTS:
+            views, err1 = gh_json(f"repos/{slug}/traffic/views", account)
+            clones, err2 = gh_json(f"repos/{slug}/traffic/clones", account)
+            err = err1 or err2 or ""
+            if views is not None and clones is not None:
+                used = account
+                break
         if views is None or clones is None:
-            print(f"  - {slug:<48} 无权限或失败：{(err1 or err2 or '')[:60]}")
+            print(f"  - {slug:<48} 全部账号无权限或失败：{err[:60]}")
             rows.append({"date": today, "repo": rid, "slug": slug, "views": "", "unique_viewers": "", "clones": "", "unique_cloners": ""})
             continue
-        print(f"  - {slug:<48} 浏览 {views['count']:>5}（独立 {views['uniques']:>4}）  clone {clones['count']:>4}（独立 {clones['uniques']:>3}）")
+        print(f"  - {slug:<48} [{used}] 浏览 {views['count']:>5}（独立 {views['uniques']:>4}）  clone {clones['count']:>4}（独立 {clones['uniques']:>3}）")
         rows.append({"date": today, "repo": rid, "slug": slug, "views": views["count"], "unique_viewers": views["uniques"], "clones": clones["count"], "unique_cloners": clones["uniques"]})
     return rows
 
