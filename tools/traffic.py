@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-traffic.py — 拉取主仓库与各子仓库的 GitHub Traffic（近 14 天浏览 / clone），追加到 nav/traffic.csv。
+traffic.py — 拉取主仓库与各子仓库的 GitHub Traffic，保存两份文件：
+
+    nav/traffic.csv         每天一行/仓库：近 14 天浏览 / clone 快照（站点仓库页显示）
+    nav/traffic_daily.csv   逐日明细（date, repo, kind, count, uniques），按天覆盖写入 → 永久累计，不受 GitHub 14 天窗口限制
 
 用法：
-    python tools/traffic.py              拉取一次并写入 nav/traffic.csv（同一天重复运行会覆盖当天记录）
+    python tools/traffic.py              拉取一次并写入（同一天重复运行会覆盖当天记录）
     python tools/traffic.py --install    注册 Windows 计划任务「Resources-Forest Traffic」，每天 09:30 自动拉取
-    python tools/traffic.py --uninstall  删除该计划任务
+    python tools/traffic.py --uninstall  删除计划任务
+    python tools/traffic.py --summary    打印累计汇总
 
 说明：
-    * GitHub 只提供仓库级、滚动 14 天的 views / clones，不提供单文件下载量；本脚本按天把快照存进 CSV，
-      站点构建时读取每个仓库最新一行，显示在仓库页（「GitHub 近 14 天浏览 / clone」）。
-    * Traffic API 要求对该仓库有 push 权限。脚本按 ACCOUNTS 顺序尝试本机 gh 已登录的账号（见下方列表），
-      用第一个有权限的账号拉取；全部无权限的仓库记为空并在输出中标注。
-    * Gitee 没有对应的下载量接口，不拉取。
+    * GitHub 只提供仓库级、滚动 14 天的 views / clones（没有单文件下载量）。每日快照让 14 天窗口在过期前被"定格"：
+      只要两次拉取间隔不超过 13 天，逐日历史就不会断（当天为部分数据，次日会被覆盖为最终值）。
+    * Traffic API 要求对该仓库有 push 权限。脚本按 ACCOUNTS 顺序尝试本机 gh 已登录的账号，用第一个有权限的账号。
+    * Gitee 没有对应的接口，不拉取（镜像数据由 nav/site.json 的 giteeStats 人工录入）。
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "nav" / "repos.json"
 CSV = ROOT / "nav" / "traffic.csv"
+DAILY = ROOT / "nav" / "traffic_daily.csv"
 TASK_NAME = "Resources-Forest Traffic"
 # 多账号：按顺序尝试，用第一个对该仓库有 push 权限的账号（本机 gh 需已登录这些账号）
 ACCOUNTS = ["nudter2006", "geekChen01"]
@@ -61,9 +65,10 @@ def targets() -> list[tuple[str, str]]:
     return [(rid, slug) for rid, slug in items if slug]
 
 
-def fetch() -> list[dict]:
+def fetch() -> tuple[list[dict], list[dict]]:
+    """返回 (14 天快照行, 逐日明细行)。"""
     today = dt.date.today().isoformat()
-    rows = []
+    rows, daily = [], []
     for rid, slug in targets():
         views = clones = None
         used, err = "", ""
@@ -80,7 +85,12 @@ def fetch() -> list[dict]:
             continue
         print(f"  - {slug:<48} [{used}] 浏览 {views['count']:>5}（独立 {views['uniques']:>4}）  clone {clones['count']:>4}（独立 {clones['uniques']:>3}）")
         rows.append({"date": today, "repo": rid, "slug": slug, "views": views["count"], "unique_viewers": views["uniques"], "clones": clones["count"], "unique_cloners": clones["uniques"]})
-    return rows
+        for kind, series in (("views", views.get("views", [])), ("clones", clones.get("clones", []))):
+            for pt in series:
+                day = str(pt.get("timestamp", ""))[:10]
+                if len(day) == 10:
+                    daily.append({"date": day, "repo": rid, "kind": kind, "count": pt.get("count", 0), "uniques": pt.get("uniques", 0)})
+    return rows, daily
 
 
 def merge(rows: list[dict]) -> None:
@@ -94,6 +104,42 @@ def merge(rows: list[dict]) -> None:
         wr.writeheader()
         for r in sorted(existing, key=lambda x: (x["date"], x["repo"])) + rows:
             wr.writerow({k: r.get(k, "") for k in fields})
+
+
+def merge_daily(daily: list[dict]) -> int:
+    """按 (date, repo, kind) 覆盖写入逐日明细；返回总行数。"""
+    fields = ["date", "repo", "kind", "count", "uniques"]
+    table: dict[tuple, dict] = {}
+    if DAILY.exists():
+        with DAILY.open(encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                table[(r["date"], r["repo"], r["kind"])] = {k: r.get(k, "") for k in fields}
+    for d in daily:
+        table[(d["date"], d["repo"], d["kind"])] = d
+    with DAILY.open("w", encoding="utf-8", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=fields)
+        wr.writeheader()
+        for key in sorted(table):
+            wr.writerow(table[key])
+    return len(table)
+
+
+def summary() -> None:
+    if not DAILY.exists():
+        print("尚无逐日数据"); return
+    agg: dict[str, dict] = {}
+    with DAILY.open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            a = agg.setdefault(r["repo"], {"views": 0, "uniques": 0, "clones": 0, "unique_cloners": 0, "since": r["date"], "until": r["date"]})
+            a["since"], a["until"] = min(a["since"], r["date"]), max(a["until"], r["date"])
+            if r["kind"] == "views": a["views"] += int(r["count"]); a["uniques"] += int(r["uniques"])
+            else: a["clones"] += int(r["count"]); a["unique_cloners"] += int(r["uniques"])
+    print(f"{'仓库':<16}{'起':>11}{'止':>11}{'浏览':>8}{'独立':>7}{'clone':>7}")
+    tot = {"views": 0, "uniques": 0, "clones": 0, "unique_cloners": 0}
+    for rid, a in agg.items():
+        print(f"{rid:<16}{a['since']:>11}{a['until']:>11}{a['views']:>8}{a['uniques']:>7}{a['clones']:>7}")
+        for k in tot: tot[k] += a[k]
+    print(f"{'合计':<16}{'':>22}{tot['views']:>8}{tot['uniques']:>7}{tot['clones']:>7}")
 
 
 def install_task() -> None:
@@ -117,17 +163,22 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # pragma: no cover
         pass
-    ap = argparse.ArgumentParser(description="拉取 GitHub Traffic（近 14 天浏览 / clone）")
+    ap = argparse.ArgumentParser(description="拉取 GitHub Traffic（近 14 天浏览 / clone），逐日累计")
     ap.add_argument("--install", action="store_true", help="注册每天 09:30 的计划任务")
     ap.add_argument("--uninstall", action="store_true", help="删除计划任务")
+    ap.add_argument("--summary", action="store_true", help="打印逐日累计汇总")
     a = ap.parse_args()
     if a.uninstall:
         uninstall_task(); return
     if a.install:
         install_task()
+    if a.summary:
+        summary(); return
     print(f"[{dt.date.today().isoformat()}] 拉取 GitHub Traffic …")
-    merge(fetch())
-    print(f"已写入 {CSV.relative_to(ROOT)}")
+    rows, daily = fetch()
+    merge(rows)
+    n = merge_daily(daily)
+    print(f"已写入 {CSV.relative_to(ROOT)}；逐日明细 {DAILY.relative_to(ROOT)}（{n} 行）")
 
 
 if __name__ == "__main__":

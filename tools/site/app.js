@@ -217,6 +217,17 @@
       (live ? '<div class="stat-item stat-live" title="由 GoatCounter 实时统计（总访问不含下载）"><div class="stat-num" id="stat-visits">—</div><div class="stat-label">总访问</div></div>' +
                 '<div class="stat-item stat-live" title="经导航站发生的下载次数，实时统计"><div class="stat-num" id="stat-downloads">—</div><div class="stat-label">下载</div></div>' : '') + '</div>';
   }
+  /* 数据汇总：GitHub 仓库累计（逐日记录，永久）+ 近 14 天；Gitee 镜像（人工录入）；合计 */
+  function statsBlock() {
+    var c = D.root.trafficCumulative, g = D.site && D.site.giteeStats, t = D.root.trafficTotal, rows = [];
+    if (c) rows.push(['GitHub 仓库', '累计浏览 <b>' + c.views + '</b>（独立 <b>' + c.uniques + '</b>）· clone <b>' + c.clones + '</b>（独立 <b>' + c.uniqueCloners + '</b>）' +
+      ' · ' + c.repos + ' 个仓库，自 ' + esc(c.since) + ' 起逐日记录' + (t ? '；近 14 天 浏览 ' + t.views + ' · clone ' + t.clones : '')]);
+    if (g && g.ip != null) rows.push(['Gitee 镜像', '访问 <b>' + (+g.ip || 0) + '</b> · ZIP 下载 <b>' + (+g.zip || 0) + '</b>' + (g.pull ? ' · Pull <b>' + (+g.pull) + '</b>' : '') + ' · 人工录入，截至 ' + esc(g.date || '—')]);
+    if (c && g && g.ip != null) rows.push(['合计', '仓库访问 <b>' + (c.views + (+g.ip || 0)) + '</b>（GitHub ' + c.views + ' + Gitee ' + (+g.ip || 0) + '）· 代码获取 clone <b>' + c.clones + '</b> + ZIP <b>' + (+g.zip || 0) + '</b>']);
+    return rows.length ? '<div class="stat-block">' + rows.map(function (r) {
+      return '<div class="stat-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
+    }).join('') + '</div>' : '';
+  }
   /* 实时统计：GoatCounter 公开计数接口 /counter/<path>.json（需在后台开启“允许添加访客计数”）；离线或未配置时不显示 */
   function liveStatsEnabled() {
     var a = D.site && D.site.analytics;
@@ -258,9 +269,7 @@
     h += '<h1>' + esc(S.slogan || '资源森林').replace(/\n/g, '<br>') + '</h1>';
     if (S.lead) h += '<p class="lead">' + esc(S.lead) + '</p>';
     h += '<div class="hero-actions"><a class="btn primary" href="#" data-scroll="catalog">浏览资源目录 →</a><a class="btn" href="#" data-scroll="join">参与贡献</a></div>';
-    h += statsRow();
-    if (D.root.trafficTotal) { var tt = D.root.trafficTotal; h += '<p class="traffic-note">GitHub 仓库近 14 天：浏览 ' + tt.views + '（独立 ' + tt.uniques + '）· clone ' + tt.clones + '（独立 ' + tt.uniqueCloners + '）· ' + tt.repos + ' 个仓库合计 · 截至 ' + esc(tt.date) + '，每日更新</p>'; }
-    h += '</section>';
+    h += statsRow() + statsBlock() + '</section>';
     h += sectionHead('01', '按学科浏览', D.repos.length + ' 个仓库 · 点击进入仓库', 'catalog');
     h += '<div class="rows">' + D.repos.map(repoRow).join('') + '</div>';
     h += '<div class="notice info" style="margin-top:14px"><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</div>';
@@ -284,7 +293,8 @@
     var meta = (r.credits ? '<span>' + esc(r.credits) + '</span>' : '') + r.notes.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('');
     h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(r.title) + '</h1>' +
       '<div class="page-sub">' + esc(r.name) + ' · ' + r.courses.length + ' 门课程 · ' + r.stats.files + ' 个文件 · ' + fmtSize(r.stats.size) + (r.stats.examYears.length ? ' · 真题 ' + yrange(r.stats.examYears) : '') +
-      (r.traffic ? '<br>GitHub 近 14 天：浏览 ' + r.traffic.views + '（独立 ' + r.traffic.uniques + '）· clone ' + r.traffic.clones + '（独立 ' + r.traffic.uniqueCloners + '）· 截至 ' + esc(r.traffic.date) : '') + '</div>' +
+      (r.traffic ? '<br>GitHub 近 14 天：浏览 ' + r.traffic.views + '（独立 ' + r.traffic.uniques + '）· clone ' + r.traffic.clones + '（独立 ' + r.traffic.uniqueCloners + '）· 截至 ' + esc(r.traffic.date) : '') +
+      (r.trafficCumulative ? '<br>累计（自 ' + esc(r.trafficCumulative.since) + ' 起逐日记录）：浏览 ' + r.trafficCumulative.views + ' · clone ' + r.trafficCumulative.clones : '') + '</div>' +
       (r.description ? '<p class="page-desc">' + esc(r.description) + '</p>' : '') + (meta ? '<div class="page-meta">' + meta + '</div>' : '') + '</div>' +
       '<div class="page-actions">' + extLink(r.github, 'GitHub', 'primary') + (r.gitee ? extLink(r.gitee, 'Gitee 镜像') : '') + '</div></header>';
     h += mirrorNotice(r);

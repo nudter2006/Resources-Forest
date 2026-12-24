@@ -545,12 +545,36 @@ def latest_traffic() -> dict:
     return latest
 
 
+def cumulative_traffic() -> dict:
+    """读取 nav/traffic_daily.csv（逐日明细，永久累计）→ 每仓库与合计的累计浏览 / clone。"""
+    path = ROOT / "nav" / "traffic_daily.csv"
+    if not path.exists():
+        return {}
+    import csv as _csv
+    agg: dict[str, dict] = {}
+    with path.open(encoding="utf-8", newline="") as f:
+        for r in _csv.DictReader(f):
+            a = agg.setdefault(r["repo"], {"since": r["date"], "until": r["date"], "views": 0, "uniques": 0, "clones": 0, "uniqueCloners": 0})
+            a["since"], a["until"] = min(a["since"], r["date"]), max(a["until"], r["date"])
+            key = ("views", "uniques") if r["kind"] == "views" else ("clones", "uniqueCloners")
+            a[key[0]] += int(r["count"]); a[key[1]] += int(r["uniques"])
+    total = {"since": min(a["since"] for a in agg.values()), "until": max(a["until"] for a in agg.values()),
+             "repos": len(agg), "views": 0, "uniques": 0, "clones": 0, "uniqueCloners": 0}
+    for a in agg.values():
+        for k in ("views", "uniques", "clones", "uniqueCloners"):
+            total[k] += a[k]
+    agg["root_total"] = total
+    return agg
+
+
 def build(out_path: Path) -> None:
     reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
     repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
     traffic = latest_traffic()
+    cum = cumulative_traffic()
     for r in repos:
         r["traffic"] = traffic.get(r["id"])
+        r["trafficCumulative"] = cum.get(r["id"])
     # 8 个仓库合计（首页显示）：GitHub 近 14 天浏览 / clone，来自 nav/traffic.csv 最新快照
     rows = [traffic[k] for k in traffic]
     traffic_total = None
@@ -564,7 +588,7 @@ def build(out_path: Path) -> None:
     site.pop("_comment", None)
     data = {
         "generatedAt": dt.date.today().isoformat(),
-        "root": {**reg["root"], "traffic": traffic.get("root"), "trafficTotal": traffic_total},
+        "root": {**reg["root"], "traffic": traffic.get("root"), "trafficTotal": traffic_total, "trafficCumulative": cum.get("root_total")},
         "about": scrub_tree(about),
         "site": scrub_tree(site),
         "repos": repos,
