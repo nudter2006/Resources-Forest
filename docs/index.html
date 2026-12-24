@@ -524,8 +524,8 @@ img { max-width: 100%; }
   function dlUrl(r, path) {
     var u = fileUrl(r, path, 'raw');
     if (state.mirror === 'github' && state.accel) return state.accel.replace(/\/?$/, '/') + u;   // 加速前缀直接拼接
-    // 计数跳转：经由站点上的 go.html 记一条 download 事件再跳转（离线 file:// 打开时直连）
-    if (D.site && D.site.downloadRedirect && D.root && D.root.site && location.protocol !== 'file:') return D.root.site.replace(/\/?$/, '/') + 'go.html?u=' + encodeURIComponent(u);
+    // 计数跳转：经由同目录的 go.html 记一条 download 事件再跳转（相对地址，GitHub Pages / Cloudflare 等任何托管都适用；离线 file:// 打开时直连）
+    if (D.site && D.site.downloadRedirect && location.protocol !== 'file:') return 'go.html?u=' + encodeURIComponent(u);
     return u;
   }
   function repoPath(id) { return '#/repo/' + encodeURIComponent(id); }
