@@ -86,8 +86,8 @@ def render_svg(reg: dict, cur: dict) -> str:
     p.append(f"<title>资源森林导航：当前位于 {idx + 1}. {esc(cur['name'])}</title>")
     p.append(f"<style>{SVG_STYLE}</style>")
 
-    # 根：🌲 资源森林 RForest + 「总仓库」标签
-    p.append(f'<text x="{PAD_X}" y="{root_cy + 6:g}" class="root">🌲 {esc(root["name"])}</text>')
+    # 根：资源森林 RForest + 「总仓库」标签
+    p.append(f'<text x="{PAD_X}" y="{root_cy + 6:g}" class="root">{esc(root["name"])}</text>')
     ty = root_cy - TAG_H / 2
     p.append(f'<rect x="{TAG_X}" y="{ty:g}" width="{TAG_W}" height="{TAG_H}" rx="10" class="tag-box"/>')
     p.append(f'<text x="{TAG_X + TAG_W / 2:g}" y="{root_cy + 4:g}" class="tag" text-anchor="middle">总仓库</text>')
@@ -100,12 +100,12 @@ def render_svg(reg: dict, cur: dict) -> str:
         if is_cur:
             p.append(f'<rect x="{PAD_X}" y="{cy - ROW_H / 2 + 3:g}" width="{W - 2 * PAD_X}" height="{ROW_H - 6}" rx="8" class="cur-bg"/>')
         p.append(f'<line x1="{TRUNK_X}" y1="{cy:g}" x2="{STUB_X}" y2="{cy:g}" class="trunk"/>')
-        label = f'{r["emoji"]} {i + 1}. {r["name"]}'
+        label = f'{i + 1}. {r["name"]}'
         if is_cur:
             p.append(f'<text x="{TEXT_X}" y="{cy + 7:g}" class="cur">{esc(label)}</text>')
             p.append(f'<line x1="{ARROW_BASE}" y1="{cy:g}" x2="{ARROW_END}" y2="{cy:g}" class="arrow"/>')
             p.append(f'<polygon points="{ARROW_TIP},{cy:g} {ARROW_BASE},{cy - 7:g} {ARROW_BASE},{cy + 7:g}" class="arrow-head"/>')
-            p.append(f'<text x="{LABEL_RIGHT}" y="{cy + 6:g}" class="cur-label" text-anchor="end">📍 本仓库</text>')
+            p.append(f'<text x="{LABEL_RIGHT}" y="{cy + 6:g}" class="cur-label" text-anchor="end">本仓库</text>')
         else:
             p.append(f'<text x="{TEXT_X}" y="{cy + 5:g}" class="row">{esc(label)}</text>')
     p.append("</svg>")
@@ -116,12 +116,12 @@ def render_svg(reg: dict, cur: dict) -> str:
 def render_block(reg: dict, cur: dict) -> str:
     repos, root = reg["repos"], reg["root"]
     idx = next(i for i, r in enumerate(repos) if r["id"] == cur["id"])
-    head = f"> 🌲 主仓库 · [{root['name']}（GitHub）]({root['github']})"
+    head = f"> 主仓库 · [{root['name']}（GitHub）]({root['github']})"
     if root.get("gitee"):
         head += f" ｜ [Gitee 镜像]({root['gitee']})"
     siblings = []
     for i, r in enumerate(repos):
-        label = f'{r["emoji"]} {i + 1}. {r["name"]}'
+        label = f'{i + 1}. {r["name"]}'
         siblings.append(f"**{label}**" if r["id"] == cur["id"] else f"[{label}]({r['github']})")
     lines = [
         f"{MARK_START} — 由 Resources-Forest/tools/gen_nav.py 生成，请勿手动编辑本区块 -->",
@@ -132,7 +132,7 @@ def render_block(reg: dict, cur: dict) -> str:
     ]
     if root.get("site"):  # 导航站（GitHub Pages）；未配置则省略此段
         mirror = f" ｜ [Cloudflare 镜像]({root['site_mirror']})" if root.get("site_mirror") else ""
-        lines.append(f"> 🌐 **导航站** · [在线浏览、搜索全部课程与真题]({root['site']}){mirror}（离线版见主仓库 `docs/index.html`）")
+        lines.append(f"> **导航站** · [在线浏览、搜索全部课程与真题]({root['site']}){mirror}（离线版见主仓库 `docs/index.html`）")
         lines.append(">")
     lines.append("> " + " · ".join(siblings))
     lines.append(MARK_END)
