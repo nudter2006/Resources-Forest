@@ -259,10 +259,16 @@
       return '<div class="contributor"><div class="left"><div class="avatar">' + esc(c.initial || c.name.charAt(0)) + '</div><span class="name">' + esc(c.name) + '</span></div><span class="role">' + esc(c.role) + '</span></div>';
     }).join('') + '<div class="contributor cta"><div class="left"><div class="avatar">+</div><span class="name">下一个贡献者</span></div><a class="role" href="#" data-scroll="join">可能是你 →</a></div></div>';
   }
+  /* 推荐摘录：竖排，每篇默认显示前三段，其余折叠在“展开全文”里，页面不空也不长 */
   function recommendationsHtml() {
     var R = (D.site && D.site.recommendations) || [];
-    return '<div class="link-list">' + R.map(function (r) {
-      return '<a class="link-item" href="' + esc(r.url) + '" target="_blank" rel="noopener"><h3>' + esc(r.title) + '</h3><p>' + esc(r.text) + '</p><span class="url">' + esc(r.url.replace(/^https?:\/\//, '').replace(/\/$/, '')) + ' →</span></a>';
+    return '<div class="excerpt-list">' + R.map(function (r, i) {
+      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean), shown = paras.slice(0, 3), rest = paras.slice(3);
+      var h = '<article class="excerpt"><div class="excerpt-num">0' + (i + 1) + '</div><div><h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
+        (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') + '<div class="excerpt-body">';
+      h += shown.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+      if (rest.length) h += '<details><summary>展开全文</summary>' + rest.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</details>';
+      return h + '</div></div></article>';
     }).join('') + '</div>';
   }
   function viewHome() {
@@ -402,22 +408,12 @@
       '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
     return h;
   }
-  /* 思想荟萃：推荐阅读 + 理念 + 认知分享（内容来自 nav/site.json 与主 README） */
+  /* 思想荟萃：三篇摘录竖排（来自 nav/site.json 的 recommendations）；理念、认知分享在关于页 */
   function viewReads() {
     var S = D.site || {}, h = crumbs([['#/', '资源森林'], '思想荟萃']);
-    h += '<header class="page-head"><div class="page-head-main"><h1>思想荟萃</h1><div class="page-sub">推荐阅读 · 理念 · 认知分享</div></div></header>';
+    h += '<header class="page-head"><div class="page-head-main"><h1>思想荟萃</h1><div class="page-sub">推荐阅读 · ' + (S.recommendations || []).length + ' 篇摘录</div></div></header>';
     if (D.about.quote) h += '<blockquote class="quote-block" style="margin-top:0"><p>' + esc(D.about.quote) + '</p></blockquote>';
-    var rec = S.recommendations || [];
-    if (rec.length) h += sectionHead('', '推荐阅读', rec.length + ' 篇') + recommendationsHtml();
-    if (S.principles && S.principles.length) {
-      h += sectionHead('', '理念', '为什么做这件事');
-      h += '<div class="principles">' + S.principles.map(function (p, i) {
-        return '<div class="principle"><div class="num">0' + (i + 1) + '</div><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></div></div>';
-      }).join('') + '</div>';
-      if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
-    }
-    var think = (D.about.sections || []).filter(function (s) { return /认知|分享/.test(s.title); });
-    think.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
+    h += recommendationsHtml();
     return h;
   }
   function viewNotFound() {

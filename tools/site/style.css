@@ -218,6 +218,20 @@ a.role:hover { color: var(--text); }
 .link-item p { margin: 0; font-size: .88rem; color: var(--text-2); line-height: 1.6; }
 .link-item .url { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); opacity: 0; transition: opacity .2s; }
 .link-item:hover .url, .link-item:focus .url { opacity: 1; }
+/* 思想荟萃：三篇摘录竖排 */
+.excerpt { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--border); max-width: 860px; }
+.excerpt:last-child { border-bottom: 0; }
+.excerpt-num { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); padding-top: 6px; }
+.excerpt h3 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; }
+.excerpt h3 a { color: var(--text); }
+.excerpt h3 a:hover { text-decoration: underline; }
+.excerpt-src { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); margin-bottom: 10px; }
+.excerpt-src a { text-decoration: underline; text-decoration-color: var(--border); }
+.excerpt-body p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.8; color: var(--text-2); }
+.excerpt-body details { border: 0; padding: 0; margin: 0; background: none; }
+.excerpt-body summary { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--text-3); display: list-item; }
+.excerpt-body summary:hover { color: var(--text); }
+.excerpt-body details[open] summary { margin-bottom: 10px; }
 
 /* ---------------------------------------------------------------- 页面头 */
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--mono); font-size: .7rem; color: var(--text-3); margin-bottom: 20px; }

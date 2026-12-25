@@ -44,25 +44,40 @@
     "issueUrl": "https://github.com/nudter2006/Resources-Forest/issues"
   },
   "contributors": [
-    { "name": "geekChen", "initial": "G", "role": "创始人 · 数学与物理 / 计科" },
-    { "name": "Truman", "initial": "T", "role": "智能科学" },
-    { "name": "带吴钩", "initial": "吴", "role": "空天与力学" }
+    {
+      "name": "geekChen",
+      "initial": "G",
+      "role": "创始人 · 数学与物理 / 计科"
+    },
+    {
+      "name": "Truman",
+      "initial": "T",
+      "role": "智能科学"
+    },
+    {
+      "name": "带吴钩",
+      "initial": "吴",
+      "role": "空天与力学"
+    }
   ],
   "recommendations": [
     {
-      "title": "上海交通大学生存手册",
-      "text": "“国内绝大部分大学的本科教学，不是濒临崩溃，而是早已崩溃。”",
-      "url": "https://survivesjtu.gitbook.io/survivesjtumanual"
+      "title": "悲壮的学习方式",
+      "source": "上海交通大学生存手册 · 立志篇",
+      "url": "https://survivesjtu.gitbook.io/survivesjtumanual/li-zhi-pian/bei-zhuang-de-xue-xi-fang-shi",
+      "text": "古人刻苦学习的故事，直到现在还在我们的身边不断上演。据说每天在（东）上中下院和图书馆都有几千人在自习。学生趴在山一样高的习题集边上苦苦奋斗，绝对是我校作为国内一流大学的亮丽的风景线。挖空心思研究解题技巧的学生们，与同样挖空心思研究出题技巧的老师们，构成了一个完美的圆环。在二者日复一日的机械劳动中，我只看到纸张、电力以及粮食不断被浪费，却看不到中华之崛起。\n\n我无意全盘否定同学们吃苦耐劳的精神，但这份精神充其量只能称为悲壮。我们耗费了大量的时间和精力掌握的那些考点、技巧，在真正的知识殿堂里根本登不上大雅之堂。哪怕我们特征值求得再熟练，积分积得再复杂，中国的载人飞船也不会因此而顺利上天。\n\n我手上一本 1300 页的数学手册，上面记录了人类文明从远古直到二十世纪后半叶的主要数学成果。而我校高等数学教材（上下册）所涵盖的内容，不超过其中的 130 页。一个真正有志于建造科学大厦的人，是不应抱着一块儿砖头精雕细琢的。\n\n学习最需要的，不是悲壮的毅力，而是对无限未知的渴求。\n\n最终来说，学习知识的目的是为后继的知识铺垫，以及培养创造性的思维。所谓有效率的学习，应当是以最高的效率获取知识，服务这两个目标。从现状来看，我们想要把什么都搞扎实的学习习惯，其效率是极端低下的，而在我们通过大量习题，最终扎实掌握的信息里，有效的“知识”却又是如此的少。\n\n今天，你学了多少？"
     },
     {
-      "title": "OpenDA 项目",
-      "text": "如何让教育更平等地惠及更多人——A dream worth fighting for.",
-      "url": "https://open-da.github.io/OpenDA-Wiki/preface/"
+      "title": "高考思维",
+      "source": "上海交通大学生存手册 · 失败的思维方式",
+      "url": "https://survivesjtu.gitbook.io/survivesjtumanual/li-zhi-pian/shi-bai-de-si-wei-fang-shi/gao-kao-si-wei",
+      "text": "我们的体制总倾向于用一个量化的分数来概括衡量一个人。这一体制在高考中登峰造极。在大学里，我们也会面临无数定量的评分机制：从各科考试、综合测评、到毕业出国、读研、留沪工作……都少不了和分数打交道。面对这些分数，我们必须保持头脑清醒：\n\n如果一个人把政策评分作为自己的至高追求，那么他就是这个政策的牺牲品。\n\n就算你把课本上的内容搞得再烂熟，绝不代表你真正对这门课能有什么理解（相反，那些真正理解的人，却不一定能针对考点答出高分）。请务必牢记：大学四年留给你的是你的人生，在你毕业之时，那一串苍白的分数其实就已经作废了。"
     },
     {
-      "title": "科技爱好者周刊",
-      "text": "阮一峰每周五发布，记录值得分享的科技内容。",
-      "url": "https://github.com/ruanyf/weekly"
+      "title": "总有更值得做的事情",
+      "source": "上海交通大学生存手册 · 立志篇",
+      "url": "https://survivesjtu.gitbook.io/survivesjtumanual/li-zhi-pian/zong-you-geng-zhi-de-zuo-de-shi-qing",
+      "text": "当我们迫于学校的教学计划，被迫选一些看上去比较没用的课程时，总会听到一些充满善意的劝慰：“这些知识多学一些也没有什么不好，没准哪天就能用得到呢！”这种话乍听起来仿佛很有道理，但实际上却是不折不扣的谎言。\n\n连高中教学都已经文理分家，作为一名大学生，我们更应当对自己的将来有一个最基本的规划。令人遗憾的是，学校教务部门经常异想天开地把一些八竿子打不着的课程推到我们面前，以为让机动学院的学生同时掌握心理学和化学实验，就能打造出所谓的复合型人才。我们之所以拒绝学习那些对自己不是特别有用的知识，是因为这些知识对我们的价值太低。\n\n事务对我们都会有影响，其价值必须定量，而非定性地讨论。出去义务扫马路可以陶冶你的情操，还可以锻炼身体。坐在家里背单词背一天你可以学会数百个新单词，提升英语水平。按照上面提到的“善意的逻辑”，这两者各有好处，仿佛难以取舍。但是我想在实际操作中，不会有人认为前者对你的益处更大。\n\n在打着各种华丽口号的诱惑面前，我们要保持清醒，并且时刻告诫自己：总有更值得做的事情。"
     }
   ],
   "og": {
@@ -72,7 +87,11 @@
   "downloadRedirect": true,
   "giteeStats": {
     "_comment": "Gitee 镜像仓库（OpenSourceWalker/Resources-Forest → 页面「访问」）的统计没有公开 API，需人工从 https://gitee.com/OpenSourceWalker/Resources-Forest/access 抄录；首页会与 GitHub 累计合并显示。",
-    "ip": 35, "pull": 7, "push": 0, "zip": 2, "date": "2026-12-24"
+    "ip": 35,
+    "pull": 7,
+    "push": 0,
+    "zip": 2,
+    "date": "2026-12-24"
   },
   "analytics": {
     "_comment": "访问统计（可选）。provider: none | goatcounter | umami；code 为 GoatCounter 站点代码（即 https://<code>.goatcounter.com 的子域名）或 Umami website id。code 为空或 provider 为 none 时不注入任何第三方脚本，站点保持零外部请求。开启后自动统计 PV；站内每次点击指向 GitHub / Gitee 的外链记为 github / gitee 事件；「下载 ↓」经 go.html 计数跳转页记为 download 事件（含文件路径），后台 Events 页按文件查看。downloadRedirect 为 true 时「下载」链接经由 go.html（离线 file:// 打开时直连）。",
