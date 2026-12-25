@@ -259,11 +259,11 @@
       return '<div class="contributor"><div class="left"><div class="avatar">' + esc(c.initial || c.name.charAt(0)) + '</div><span class="name">' + esc(c.name) + '</span></div><span class="role">' + esc(c.role) + '</span></div>';
     }).join('') + '<div class="contributor cta"><div class="left"><div class="avatar">+</div><span class="name">下一个贡献者</span></div><a class="role" href="#" data-scroll="join">可能是你 →</a></div></div>';
   }
-  /* 推荐摘录：竖排，每篇默认显示前三段，其余折叠在“展开全文”里，页面不空也不长 */
+  /* 推荐摘录：竖排，每篇默认显示两段，其余折叠在“展开全文”里，页面不空也不长 */
   function recommendationsHtml() {
     var R = (D.site && D.site.recommendations) || [];
     return '<div class="excerpt-list">' + R.map(function (r, i) {
-      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean), shown = paras.slice(0, 3), rest = paras.slice(3);
+      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean), shown = paras.slice(0, 2), rest = paras.slice(2);   // 默认显示两段，其余折叠
       var h = '<article class="excerpt"><div class="excerpt-num">0' + (i + 1) + '</div><div><h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
         (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') + '<div class="excerpt-body">';
       h += shown.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
@@ -412,7 +412,6 @@
   function viewReads() {
     var S = D.site || {}, h = crumbs([['#/', '资源森林'], '思想荟萃']);
     h += '<header class="page-head"><div class="page-head-main"><h1>思想荟萃</h1><div class="page-sub">推荐阅读 · ' + (S.recommendations || []).length + ' 篇摘录</div></div></header>';
-    if (D.about.quote) h += '<blockquote class="quote-block" style="margin-top:0"><p>' + esc(D.about.quote) + '</p></blockquote>';
     h += recommendationsHtml();
     return h;
   }
@@ -512,7 +511,7 @@
       }
     });
     h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div>';
-    h += '<div class="tree-row"><a class="' + (rt.view === 'reads' ? 'active' : '') + '" href="#/reads"><span class="lbl">推荐阅读 / 思想荟萃</span></a></div>';
+    h += '<div class="tree-row"><a class="' + (rt.view === 'reads' ? 'active' : '') + '" href="#/reads"><span class="lbl">推荐阅读</span></a></div>';
     h += '</div>';
     var sb = $('#sidebar'), top = sb.scrollTop;
     sb.innerHTML = h; sb.scrollTop = top;
