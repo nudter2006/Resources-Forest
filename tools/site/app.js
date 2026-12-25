@@ -159,7 +159,7 @@
     else if (rt.view === 'repo') { main.innerHTML = viewRepo(rt.repo); title = rt.repo.title + ' · ' + title; }
     else if (rt.view === 'course') { main.innerHTML = viewCourse(rt.repo, rt.course); title = rt.course.name + ' · ' + title; focusFile(rt.focus); }
     else if (rt.view === 'about') { main.innerHTML = viewAbout(); title = '关于 · ' + title; }
-    else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '思想荟萃 · ' + title; }
+    else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '思想荟萃 · ' + title; initExcerpts(); }
     else if (rt.view === 'search') { main.innerHTML = viewSearch(rt.q); title = '搜索' + (rt.q ? '：' + rt.q : '') + ' · ' + title; }
     else main.innerHTML = viewNotFound();
     document.title = title;
@@ -260,17 +260,24 @@
       return '<div class="contributor"><div class="left"><div class="avatar">' + esc(c.initial || c.name.charAt(0)) + '</div><span class="name">' + esc(c.name) + '</span></div><span class="role">' + esc(c.role) + '</span></div>';
     }).join('') + '<div class="contributor cta"><div class="left"><div class="avatar">+</div><span class="name">下一个贡献者</span></div><a class="role" href="#" data-scroll="join">可能是你 →</a></div></div>';
   }
-  /* 推荐摘录：竖排，每篇默认显示两段，其余折叠在“展开全文”里，页面不空也不长 */
+  /* 推荐摘录：竖排，每篇默认只显示两行（CSS line-clamp），超出部分折叠在“展开全文”里 */
   function recommendationsHtml() {
     var R = (D.site && D.site.recommendations) || [];
     return '<div class="excerpt-list">' + R.map(function (r, i) {
-      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean), shown = paras.slice(0, 2), rest = paras.slice(2);   // 默认显示两段，其余折叠
-      var h = '<article class="excerpt" id="excerpt-' + (i + 1) + '"><div class="excerpt-num">0' + (i + 1) + '</div><div><h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
-        (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') + '<div class="excerpt-body">';
-      h += shown.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
-      if (rest.length) h += '<details><summary>展开全文</summary>' + rest.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</details>';
-      return h + '</div></div></article>';
+      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean);
+      return '<article class="excerpt" id="excerpt-' + (i + 1) + '"><div class="excerpt-num">0' + (i + 1) + '</div><div>' +
+        '<h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
+        (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') +
+        '<div class="excerpt-body clamp">' + paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+        '<button type="button" class="excerpt-more" data-more="' + i + '" hidden>展开全文</button></div></article>';
     }).join('') + '</div>';
+  }
+  /* 折叠后若确有溢出才显示“展开全文” */
+  function initExcerpts() {
+    $$('.excerpt-body.clamp').forEach(function (el) {
+      var btn = el.parentElement.querySelector('.excerpt-more');
+      if (btn) btn.hidden = el.scrollHeight <= el.clientHeight + 2;
+    });
   }
   function viewHome() {
     var S = D.site || {};
@@ -598,6 +605,13 @@
         e.preventDefault();
         var target = document.getElementById(sc.dataset.scroll);
         if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+        return;
+      }
+      var more = e.target.closest('.excerpt-more');   // 思想荟萃：展开 / 收起全文
+      if (more) {
+        var body = more.parentElement.querySelector('.excerpt-body');
+        body.classList.toggle('clamp');
+        more.textContent = body.classList.contains('clamp') ? '展开全文' : '收起';
         return;
       }
       var dir = e.target.closest('.dir');
