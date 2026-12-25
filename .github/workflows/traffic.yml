@@ -23,10 +23,7 @@ jobs:
         with:
           token: ${{ secrets.GH_TOKEN_NUDTER2006 }}
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
+      # 不安装 Python：runner 自带 python3（脚本只用标准库），省去约 40 MB 下载
       - name: Git identity
         run: |
           git config user.name "github-actions[bot]"
