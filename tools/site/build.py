@@ -579,9 +579,25 @@ def cumulative_traffic() -> dict:
     return agg
 
 
+CACHE = ROOT / "nav" / "site-data.json"   # 子仓库扫描结果缓存（课程 / 文件 / README），GitHub Actions 无需克隆子仓库即可重建站点
+
+
+def load_or_scan_repos(reg: dict) -> list[dict]:
+    """本地有完整克隆时扫描并刷新缓存；否则（如 GitHub Actions）直接使用缓存。"""
+    have_all = all((REPOS_DIR / r["dir"] / ".git").exists() for r in reg["repos"])
+    if have_all:
+        repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
+        CACHE.write_text(json.dumps(repos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+        return repos
+    if CACHE.exists():
+        print(f"[cache] 未找到完整的 repos/ 克隆，使用 {CACHE.relative_to(ROOT)}（{CACHE.stat().st_size // 1024} KB）；子仓库内容有变化时请在本地重新构建以刷新缓存")
+        return json.loads(CACHE.read_text(encoding="utf-8"))
+    raise SystemExit("既没有 repos/ 完整克隆，也没有 nav/site-data.json 缓存，无法构建")
+
+
 def build(out_path: Path) -> None:
     reg = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    repos = [scan_repo(reg["root"], r) for r in reg["repos"]]
+    repos = load_or_scan_repos(reg)
     traffic = latest_traffic()
     cum = cumulative_traffic()
     for r in repos:
@@ -634,7 +650,8 @@ def build(out_path: Path) -> None:
 
     n_courses = sum(len(r["courses"]) for r in repos)
     n_files = sum(len(c["files"]) for r in repos for c in r["courses"]) + sum(len(r["rootFiles"]) for r in repos)
-    print(f"已生成 {out_path.relative_to(ROOT)}  ({out_path.stat().st_size / 1024:.0f} KB) + {go_path.name}")
+    shown = out_path.relative_to(ROOT) if ROOT in out_path.parents else out_path
+    print(f"已生成 {shown}  ({out_path.stat().st_size / 1024:.0f} KB) + {go_path.name}")
     print(f"  仓库 {len(repos)} · 课程 {n_courses} · 文件 {n_files}")
     for r in repos:
         print(f"  - {r['name']}: {len(r['courses'])} 课程 / {sum(len(c['files']) for c in r['courses']) + len(r['rootFiles'])} 文件  (branch {r['branch']})")
