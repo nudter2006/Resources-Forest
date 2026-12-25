@@ -963,7 +963,7 @@ img { max-width: 100%; }
   function joinHtml() {
     var J = D.site && D.site.join; if (!J) return '';
     var h = J.intro ? '<p class="join-intro">' + esc(J.intro) + '</p>' : '';
-    if (J.steps && J.steps.length) h += '<ol class="join-steps">' + J.steps.map(function (s) { return '<li><span><strong>' + esc(s.title) + '</strong>' + esc(s.text) + '</span></li>'; }).join('') + '</ol>';
+    if (J.steps && J.steps.length) h += '<ol class="join-steps">' + J.steps.map(function (s) { return '<li><span><strong>' + esc(s.title.trim()) + '</strong>' + esc(s.text) + '</span></li>'; }).join('') + '</ol>';
     h += '<div class="hero-actions" style="margin-bottom:0">' + extLink(D.root.github, '前往 GitHub', 'primary') + (J.issueUrl ? extLink(J.issueUrl, '提 Issue') : '') + '</div>';
     return h;
   }
@@ -1129,7 +1129,7 @@ img { max-width: 100%; }
     h += '<header class="page-head"><div class="page-head-main"><h1>关于资源森林</h1><div class="page-sub">' + esc(D.root.name) + ' · README 更新于 ' + esc(D.about.updated || '—') + '</div></div>' +
       '<div class="page-actions">' + extLink(D.root.github, 'GitHub', 'primary') + (D.root.gitee ? extLink(D.root.gitee, 'Gitee 镜像') : '') + (D.root.site_mirror ? extLink(D.root.site_mirror, 'Cloudflare 镜像') : '') + '</div></header>';
     var S = D.site || {};
-    D.about.sections.forEach(function (s) { if (!/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
+    D.about.sections.forEach(function (s) { if (!/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title.trim()) + '</h2>' + s.html + '</div>'; });
     if (S.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
     if (S.contributors && S.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
     h += '<div class="prose"><h2>关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）；资源更新后请以仓库为准。</p>' +
@@ -1143,7 +1143,7 @@ img { max-width: 100%; }
     h += '<header class="page-head"><div class="page-head-main"><h1>推荐阅读</h1><div class="page-sub">思想荟萃 · ' + (S.recommendations || []).length + ' 篇摘录 + 认知分享</div></div></header>';
     h += sectionHead('', '生存手册 · 三篇', '来自《上海交通大学生存手册》');
     h += recommendationsHtml();
-    (D.about.sections || []).forEach(function (s) { if (/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
+    (D.about.sections || []).forEach(function (s) { if (/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title.trim()) + '</h2>' + s.html + '</div>'; });
     return h;
   }
   function viewNotFound() {
