@@ -451,7 +451,8 @@ def scan_repo(reg_root: dict, r: dict) -> dict:
 def about_from_main_readme(text: str) -> dict:
     lines = text.replace("\r\n", "\n").split("\n")
     heads = [i for i, l in enumerate(lines) if l.startswith("## ")]
-    intro = [l for l in lines[: heads[0]] if not l.startswith("|") and not l.startswith("# ")]
+    # 顶部的「导航站」链接行不是正文，排除在序言与引言之外
+    intro = [l for l in lines[: heads[0]] if not l.startswith("|") and not l.startswith("# ") and not l.startswith("> **导航站**")]
     sections = []
     for k, start in enumerate(heads):
         title = re.sub(r"^##\s+", "", lines[start]).strip()

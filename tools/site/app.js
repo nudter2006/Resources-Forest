@@ -129,6 +129,7 @@
     if ((m = h.match(/^#\/course\/([^/]+)\/([^?]+)(?:\?f=(.+))?$/))) return { view: 'course', id: dec(m[1]), name: dec(m[2]), focus: m[3] ? dec(m[3]) : null };
     if ((m = h.match(/^#\/repo\/([^/?]+)/))) return { view: 'repo', id: dec(m[1]) };
     if ((m = h.match(/^#\/about(?:\?sec=([^&]+))?/))) return { view: 'about', sec: m[1] ? dec(m[1]) : null };   // #/about?sec=join → 定位到“参与”
+    if (h.indexOf('#/reads') === 0) return { view: 'reads' };                                              // 思想荟萃（推荐阅读）
     if (h.indexOf('#/search') === 0) {
       m = h.match(/[?&]q=([^&]*)/);
       return { view: 'search', q: m ? dec(m[1].replace(/\+/g, ' ')) : '' };
@@ -157,6 +158,7 @@
     else if (rt.view === 'repo') { main.innerHTML = viewRepo(rt.repo); title = rt.repo.title + ' · ' + title; }
     else if (rt.view === 'course') { main.innerHTML = viewCourse(rt.repo, rt.course); title = rt.course.name + ' · ' + title; focusFile(rt.focus); }
     else if (rt.view === 'about') { main.innerHTML = viewAbout(); title = '关于 · ' + title; }
+    else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '思想荟萃 · ' + title; }
     else if (rt.view === 'search') { main.innerHTML = viewSearch(rt.q); title = '搜索' + (rt.q ? '：' + rt.q : '') + ' · ' + title; }
     else main.innerHTML = viewNotFound();
     document.title = title;
@@ -395,9 +397,27 @@
     D.about.sections.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
     if (S.join) h += sectionHead('', '参与', '四种加入方式', 'join') + joinHtml();
     if (S.contributors && S.contributors.length) h += sectionHead('', '贡献者') + contributorsHtml();
-    h += '<div class="prose"><h2>关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）。本页可离线打开、无需网络；资源更新后请以仓库为准。</p>' +
+    h += '<div class="prose"><h2>关于本导航站</h2><p>本站是「资源森林」各子仓库的只读索引：数据于 <b>' + esc(D.generatedAt) + '</b> 由构建脚本扫描各仓库的 git 已跟踪文件生成，全部内容仍托管在 GitHub（部分有 Gitee 镜像）；资源更新后请以仓库为准。</p>' +
       '<p><b>怎么用：</b>左侧目录树或顶部搜索框找到课程（可搜课程名、文件名、年份，如「<code>2019 真题</code>」）→ 课程页按年份筛选 → 「查看」在 GitHub 预览，「' + icon('dl') + '」打开原文件。国内访问困难时，右上角' + icon('gear') + '可设置下载加速前缀或切换 Gitee 镜像。</p>' +
       '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
+    return h;
+  }
+  /* 思想荟萃：推荐阅读 + 理念 + 认知分享（内容来自 nav/site.json 与主 README） */
+  function viewReads() {
+    var S = D.site || {}, h = crumbs([['#/', '资源森林'], '思想荟萃']);
+    h += '<header class="page-head"><div class="page-head-main"><h1>思想荟萃</h1><div class="page-sub">推荐阅读 · 理念 · 认知分享</div></div></header>';
+    if (D.about.quote) h += '<blockquote class="quote-block" style="margin-top:0"><p>' + esc(D.about.quote) + '</p></blockquote>';
+    var rec = S.recommendations || [];
+    if (rec.length) h += sectionHead('', '推荐阅读', rec.length + ' 篇') + recommendationsHtml();
+    if (S.principles && S.principles.length) {
+      h += sectionHead('', '理念', '为什么做这件事');
+      h += '<div class="principles">' + S.principles.map(function (p, i) {
+        return '<div class="principle"><div class="num">0' + (i + 1) + '</div><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></div></div>';
+      }).join('') + '</div>';
+      if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
+    }
+    var think = (D.about.sections || []).filter(function (s) { return /认知|分享/.test(s.title); });
+    think.forEach(function (s) { h += '<div class="prose"><h2>' + esc(s.title) + '</h2>' + s.html + '</div>'; });
     return h;
   }
   function viewNotFound() {
@@ -496,11 +516,7 @@
       }
     });
     h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div>';
-    var rec = (D.site && D.site.recommendations) || [];
-    if (rec.length) {
-      h += '<div class="tree-section">推荐阅读</div>';
-      rec.forEach(function (r) { h += '<div class="tree-row tree-course"><a href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="lbl">' + esc(r.title) + '</span></a></div>'; });
-    }
+    h += '<div class="tree-row"><a class="' + (rt.view === 'reads' ? 'active' : '') + '" href="#/reads"><span class="lbl">推荐阅读 / 思想荟萃</span></a></div>';
     h += '</div>';
     var sb = $('#sidebar'), top = sb.scrollTop;
     sb.innerHTML = h; sb.scrollTop = top;
