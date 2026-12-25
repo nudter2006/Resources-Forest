@@ -129,7 +129,7 @@
     if ((m = h.match(/^#\/course\/([^/]+)\/([^?]+)(?:\?f=(.+))?$/))) return { view: 'course', id: dec(m[1]), name: dec(m[2]), focus: m[3] ? dec(m[3]) : null };
     if ((m = h.match(/^#\/repo\/([^/?]+)/))) return { view: 'repo', id: dec(m[1]) };
     if ((m = h.match(/^#\/about(?:\?sec=([^&]+))?/))) return { view: 'about', sec: m[1] ? dec(m[1]) : null };   // #/about?sec=join → 定位到“参与”
-    if (h.indexOf('#/reads') === 0) return { view: 'reads' };                                              // 思想荟萃（推荐阅读）
+    if ((m = h.match(/^#\/reads(?:\?n=(\d+))?/))) return { view: 'reads', n: m[1] ? +m[1] : null };                  // #/reads?n=2 → 定位到第 2 篇
     if (h.indexOf('#/search') === 0) {
       m = h.match(/[?&]q=([^&]*)/);
       return { view: 'search', q: m ? dec(m[1].replace(/\+/g, ' ')) : '' };
@@ -146,7 +146,8 @@
     }
     state.route = rt; state.filter = 'all';
     render();
-    var anchor = rt.view === 'about' && rt.sec ? document.getElementById(rt.sec) : null;   // 深链定位（如 参与贡献 → #/about?sec=join）
+    var anchor = rt.view === 'about' && rt.sec ? document.getElementById(rt.sec)
+      : rt.view === 'reads' && rt.n ? document.getElementById('excerpt-' + rt.n) : null;   // 深链定位（如 参与贡献 → #/about?sec=join）
     if (anchor) anchor.scrollIntoView(); else window.scrollTo(0, 0);
     closeSidebar(); trackPage();
   }
@@ -264,7 +265,7 @@
     var R = (D.site && D.site.recommendations) || [];
     return '<div class="excerpt-list">' + R.map(function (r, i) {
       var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean), shown = paras.slice(0, 2), rest = paras.slice(2);   // 默认显示两段，其余折叠
-      var h = '<article class="excerpt"><div class="excerpt-num">0' + (i + 1) + '</div><div><h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
+      var h = '<article class="excerpt" id="excerpt-' + (i + 1) + '"><div class="excerpt-num">0' + (i + 1) + '</div><div><h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
         (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') + '<div class="excerpt-body">';
       h += shown.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
       if (rest.length) h += '<details><summary>展开全文</summary>' + rest.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</details>';
@@ -511,7 +512,15 @@
       }
     });
     h += '<div class="tree-section">其他</div><div class="tree-row"><a class="' + (rt.view === 'about' ? 'active' : '') + '" href="#/about"><span class="lbl">关于 / 序言 / 贡献指南</span></a></div>';
-    h += '<div class="tree-row"><a class="' + (rt.view === 'reads' ? 'active' : '') + '" href="#/reads"><span class="lbl">推荐阅读</span></a></div>';
+    // 推荐阅读：可展开，子项跳转到思想荟萃页对应篇目
+    var rec = (D.site && D.site.recommendations) || [], readsOpen = !!state.open.reads || rt.view === 'reads';
+    h += '<div class="tree-row"><button type="button" class="chev" data-toggle="reads" aria-expanded="' + readsOpen + '" aria-label="' + (readsOpen ? '收起 ' : '展开 ') + '推荐阅读">' + icon('chev') + '</button>' +
+      '<a class="tree-repo' + (rt.view === 'reads' ? ' active' : '') + '" href="#/reads"><span class="lbl">推荐阅读</span></a></div>';
+    if (readsOpen) {
+      h += '<div class="tree-courses">';
+      rec.forEach(function (r, i) { h += '<div class="tree-row tree-course"><a class="' + (rt.view === 'reads' && rt.n === i + 1 ? ' active' : '') + '" href="#/reads?n=' + (i + 1) + '"><span class="lbl">' + esc(r.title) + '</span></a></div>'; });
+      h += '</div>';
+    }
     h += '</div>';
     var sb = $('#sidebar'), top = sb.scrollTop;
     sb.innerHTML = h; sb.scrollTop = top;

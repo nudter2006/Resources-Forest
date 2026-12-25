@@ -219,7 +219,7 @@ a.role:hover { color: var(--text); }
 .link-item .url { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); opacity: 0; transition: opacity .2s; }
 .link-item:hover .url, .link-item:focus .url { opacity: 1; }
 /* 思想荟萃：三篇摘录竖排 */
-.excerpt { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--border); max-width: 860px; }
+.excerpt { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 22px 0; border-bottom: 1px solid var(--border); max-width: 860px; scroll-margin-top: calc(var(--topbar-h) + 12px); }
 .excerpt:last-child { border-bottom: 0; }
 .excerpt-num { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); padding-top: 6px; }
 .excerpt h3 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; }
