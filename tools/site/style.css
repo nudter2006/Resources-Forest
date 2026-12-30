@@ -373,3 +373,25 @@ img { max-width: 100%; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* 推荐阅读：卡片网格（推荐外链 + 思考问答） */
+.rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.rec-card { display: flex; flex-direction: column; padding: 16px 16px 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); transition: border-color .15s, background .15s; }
+.rec-card:hover { border-color: var(--text-3); background: var(--bg-muted); }
+.rec-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: .03em; color: var(--text-3); }
+.rec-title { margin: 6px 0 0; font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -.01em; }
+.rec-text { margin-top: 6px; font-size: 13px; line-height: 1.7; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rec-go { margin-top: auto; padding-top: 10px; font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
+.rec-card:hover .rec-go { color: var(--text); }
+
+/* 右侧悬浮：其他高校手册索引 */
+.float-index { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 45; }
+.fi-tab { writing-mode: vertical-rl; padding: 12px 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-2); font-family: var(--mono); font-size: 12px; letter-spacing: .12em; line-height: 1.5; cursor: pointer; border-radius: 2px; }
+.fi-tab:hover, .float-index.open .fi-tab { color: var(--text); border-color: var(--text-3); }
+.fi-panel { display: none; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); width: 236px; max-height: 72vh; overflow: auto; padding: 14px; background: var(--bg); border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0,0,0,.10); }
+.float-index.open .fi-panel { display: block; }
+.fi-title { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--text-3); margin-bottom: 6px; }
+.fi-panel a { display: block; padding: 6px 0; font-size: 13px; line-height: 1.5; color: var(--text-2); border-bottom: 1px solid var(--border-light); }
+.fi-panel a:hover { color: var(--text); text-decoration: underline; }
+.fi-hint { margin-top: 8px; font-size: 11px; color: var(--text-3); }
+@media (max-width: 720px) { .rec-grid { grid-template-columns: 1fr; } .float-index { right: 6px; } .fi-panel { width: 210px; } }

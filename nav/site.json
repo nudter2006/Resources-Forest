@@ -78,6 +78,18 @@
       "source": "上海交通大学生存手册 · 立志篇",
       "url": "https://survivesjtu.gitbook.io/survivesjtumanual/li-zhi-pian/zong-you-geng-zhi-de-zuo-de-shi-qing",
       "text": "当我们迫于学校的教学计划，被迫选一些看上去比较没用的课程时，总会听到一些充满善意的劝慰：“这些知识多学一些也没有什么不好，没准哪天就能用得到呢！”这种话乍听起来仿佛很有道理，但实际上却是不折不扣的谎言。\n\n连高中教学都已经文理分家，作为一名大学生，我们更应当对自己的将来有一个最基本的规划。令人遗憾的是，学校教务部门经常异想天开地把一些八竿子打不着的课程推到我们面前，以为让机动学院的学生同时掌握心理学和化学实验，就能打造出所谓的复合型人才。我们之所以拒绝学习那些对自己不是特别有用的知识，是因为这些知识对我们的价值太低。\n\n事务对我们都会有影响，其价值必须定量，而非定性地讨论。出去义务扫马路可以陶冶你的情操，还可以锻炼身体。坐在家里背单词背一天你可以学会数百个新单词，提升英语水平。按照上面提到的“善意的逻辑”，这两者各有好处，仿佛难以取舍。但是我想在实际操作中，不会有人认为前者对你的益处更大。\n\n在打着各种华丽口号的诱惑面前，我们要保持清醒，并且时刻告诫自己：总有更值得做的事情。"
+    },
+    {
+      "title": "OpenDA 项目",
+      "source": "OpenDA 社区",
+      "url": "https://open-da.github.io/OpenDA-Wiki/preface/",
+      "teaser": "如何让教育更加平等地惠及更多人，如何实现「The free development of each is the condition for the free development of all」——我们的 OpenDA 项目只是向前小小的一步，一个值得为之不懈奋斗的梦想。"
+    },
+    {
+      "title": "科技爱好者周刊",
+      "source": "阮一峰",
+      "url": "https://github.com/ruanyf/weekly",
+      "teaser": "每周五发布，记录值得分享的科技内容。截止 2025.07 已更新至 358 期。"
     }
   ],
   "og": {
@@ -155,6 +167,64 @@
           "a": "总有更值得做的事情。对每一项投入都问一句：它对我的价值能不能定量？学会拒绝低价值的事，才有时间做高价值的事。"
         }
       ]
+    }
+  ],
+  "otherSchools": [
+    {
+      "name": "上海交通大学 · 生存手册",
+      "url": "https://survivesjtu.gitbook.io/survivesjtumanual"
+    },
+    {
+      "name": "上海交通大学 · 飞跃手册",
+      "url": "https://survivesjtu.github.io/SJTU-Application/"
+    },
+    {
+      "name": "清华大学 · 飞跃手册",
+      "url": "https://feiyue.online"
+    },
+    {
+      "name": "北京大学 · AdvancedEdu 飞跃重洋",
+      "url": "https://bbs.pku.edu.cn/v2/thread.php?bid=41&type=1&mode=single"
+    },
+    {
+      "name": "复旦大学 · 数院飞跃手册",
+      "url": "https://github.com/iwannabethe/Flight-Manual-FudanSMS"
+    },
+    {
+      "name": "中国科学技术大学 · 飞跃网站",
+      "url": "https://www.ustcflyer.com/welcome"
+    },
+    {
+      "name": "南京大学 · 物理学院留学分享",
+      "url": "https://jialanxin.github.io/njuphy-/"
+    },
+    {
+      "name": "华中科技大学 · 飞跃手册",
+      "url": "https://hust-feiyue.github.io/"
+    },
+    {
+      "name": "华东理工大学 · 飞跃手册",
+      "url": "https://ecust-leap.github.io/"
+    },
+    {
+      "name": "上海大学 · 溯源手册",
+      "url": "https://shuosc.github.io/fly/"
+    },
+    {
+      "name": "湖南大学 · 飞跃手册",
+      "url": "https://hnufly.gitbook.io/main/"
+    },
+    {
+      "name": "海南大学 · 飞跃手册",
+      "url": "https://hainanu-application.github.io/"
+    },
+    {
+      "name": "武汉大学 · 数统学院飞跃手册",
+      "url": "https://www.yuque.com/2020whumathstat/fly-sheet"
+    },
+    {
+      "name": "更多高校手册合集（30+）",
+      "url": "https://github.com/nwuzmedoutlook/career-plan"
     }
   ]
 }

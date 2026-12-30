@@ -163,11 +163,11 @@
     else if (rt.view === 'preface') { main.innerHTML = viewPreface(); title = '序言 · ' + title; }
     else if (rt.view === 'think') {
       var t = thinkTopic(rt.id);
-      if (rt.id && !t) main.innerHTML = viewNotFound(); else main.innerHTML = rt.id ? viewThinkTopic(t) : viewThink();
-      title = (rt.id && t ? t.title : '思考') + ' · ' + title;
+      if (rt.id && !t) main.innerHTML = viewNotFound(); else if (rt.id) main.innerHTML = viewThinkTopic(t); else main.innerHTML = viewReads();   // 旧的 #/think 列表并入推荐阅读
+      title = (rt.id && t ? t.title : '推荐阅读') + ' · ' + title;
     }
     else if (rt.view === 'about') { main.innerHTML = viewAbout(); title = '关于 · ' + title; }
-    else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '思想荟萃 · ' + title; initExcerpts(); }
+    else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '推荐阅读 · ' + title; }
     else if (rt.view === 'search') { main.innerHTML = viewSearch(rt.q); title = '搜索' + (rt.q ? '：' + rt.q : '') + ' · ' + title; }
     else main.innerHTML = viewNotFound();
     document.title = title;
@@ -268,24 +268,28 @@
       return '<div class="contributor"><div class="left"><div class="avatar">' + esc(c.initial || c.name.charAt(0)) + '</div><span class="name">' + esc(c.name) + '</span></div><span class="role">' + esc(c.role) + '</span></div>';
     }).join('') + '<div class="contributor cta"><div class="left"><div class="avatar">+</div><span class="name">下一个贡献者</span></div><a class="role" href="#" data-scroll="join">可能是你 →</a></div></div>';
   }
-  /* 推荐摘录：竖排，每篇默认只显示两行（CSS line-clamp），超出部分折叠在“展开全文”里 */
+  /* 推荐阅读：卡片——每张卡 = 来源 + 标题 + 两行节选 + 跳转外链 */
   function recommendationsHtml() {
     var R = (D.site && D.site.recommendations) || [];
-    return '<div class="excerpt-list">' + R.map(function (r, i) {
-      var paras = (r.text || '').split(/\n\s*\n/).filter(Boolean);
-      return '<article class="excerpt" id="excerpt-' + (i + 1) + '"><div class="excerpt-num">0' + (i + 1) + '</div><div>' +
-        '<h3><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>' +
-        (r.source ? '<div class="excerpt-src">' + esc(r.source) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">阅读原文 ↗</a></div>' : '') +
-        '<div class="excerpt-body clamp">' + paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
-        '<button type="button" class="excerpt-more" data-more="' + i + '" hidden>展开全文</button></div></article>';
-    }).join('') + '</div>';
+    return R.map(function (r, i) {
+      var text = r.teaser || (r.text || '').replace(/\s+/g, ' ').trim();
+      return '<a class="rec-card" id="excerpt-' + (i + 1) + '" href="' + esc(r.url) + '" target="_blank" rel="noopener">' +
+        '<div class="rec-kicker">' + esc(r.source || '推荐阅读') + '</div>' +
+        '<h3 class="rec-title">' + esc(r.title) + '</h3>' +
+        '<div class="rec-text">' + esc(text) + '</div>' +
+        '<div class="rec-go">阅读原文 ↗</div></a>';
+    }).join('');
   }
-  /* 折叠后若确有溢出才显示“展开全文” */
-  function initExcerpts() {
-    $$('.excerpt-body.clamp').forEach(function (el) {
-      var btn = el.parentElement.querySelector('.excerpt-more');
-      if (btn) btn.hidden = el.scrollHeight <= el.clientHeight + 2;
-    });
+  /* 思考卡片：并入推荐阅读网格，点击进入问答页 #/think/<id> */
+  function thinkCardsHtml() {
+    var T = thinkTopics();
+    return T.map(function (t) {
+      return '<a class="rec-card think-card2" href="#/think/' + encodeURIComponent(t.id) + '">' +
+        '<div class="rec-kicker">思考 · ' + (t.qa || []).length + ' 个问题</div>' +
+        '<h3 class="rec-title">' + esc(t.title) + '</h3>' +
+        '<div class="rec-text">' + esc(t.teaser || '') + '</div>' +
+        '<div class="rec-go">查看问答 →</div></a>';
+    }).join('');
   }
   function viewHome() {
     var S = D.site || {};
@@ -415,7 +419,7 @@
       }).join('') + '</div>';
       if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
     }
-    h += '<p class="muted" style="margin-top:22px;font-size:14px">继续想：<a href="#/think">思考</a> · <a href="#/reads">推荐阅读</a>；如何参与：<a href="#/about">关于 / 贡献指南</a>。</p>';
+    h += '<p class="muted" style="margin-top:22px;font-size:14px">继续想：<a href="#/reads">推荐阅读</a>；如何参与：<a href="#/about">关于 / 贡献指南</a>。</p>';
     return h;
   }
   /* 关于：时间线、贡献指南、组织结构、参与、贡献者（序言与认知分享分别独立成页） */
@@ -432,28 +436,19 @@
       '<p>发现链接失效或资源缺失，欢迎到 <a href="https://github.com/nudter2006/Resources-Forest/issues" target="_blank" rel="noopener">Issue</a> 反馈。</p></div>';
     return h;
   }
-  /* 推荐阅读：三篇摘录竖排（nav/site.json）+ 主 README 的「一些认知分享」 */
+  /* 推荐阅读：卡片网格 = 外链摘录（nav/site.json recommendations）+ 思考问答卡片（think）+ 认知分享 */
   function viewReads() {
     var S = D.site || {}, h = crumbs([['#/', '资源森林'], '推荐阅读']);
-    h += '<header class="page-head"><div class="page-head-main"><h1>推荐阅读</h1><div class="page-sub">思想荟萃 · ' + (S.recommendations || []).length + ' 篇摘录 + 认知分享</div></div></header>';
-    h += sectionHead('', '生存手册 · 三篇', '来自《上海交通大学生存手册》');
-    h += recommendationsHtml();
+    h += '<header class="page-head"><div class="page-head-main"><h1>推荐阅读</h1><div class="page-sub">其他高校的手册 · 独立项目 · 几个值得想清楚的问题</div></div></header>';
+    h += '<div class="rec-grid">' + recommendationsHtml() + thinkCardsHtml() + '</div>';
     (D.about.sections || []).forEach(function (s) { if (/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title.trim()) + '</h2>' + s.html + '</div>'; });
     return h;
   }
-  /* 思考：卡片式问题列表（nav/site.json 的 think）→ 点卡片进入问答 */
+  /* 思考问答页（nav/site.json 的 think）：从推荐阅读的思考卡片进入 */
   function thinkTopics() { return (D.site && D.site.think) || []; }
   function thinkTopic(id) { return thinkTopics().filter(function (t) { return t.id === id; })[0] || null; }
-  function viewThink() {
-    var T = thinkTopics(), h = crumbs([['#/', '资源森林'], '思考']);
-    h += '<header class="page-head"><div class="page-head-main"><h1>思考</h1><div class="page-sub">几个值得想清楚的问题 · ' + T.length + ' 个话题</div></div></header>';
-    h += '<div class="repo-grid think-grid">' + T.map(function (t, i) {
-      return '<a class="tile think-card" href="#/think/' + encodeURIComponent(t.id) + '"><div class="tile-name">' + (i + 1) + '. ' + esc(t.title) + '</div><div class="tile-meta">' + esc(t.teaser || '') + '</div><div class="tile-meta">' + (t.qa || []).length + ' 个问题 →</div></a>';
-    }).join('') + '</div>';
-    return h;
-  }
   function viewThinkTopic(t) {
-    var T = thinkTopics(), i = T.indexOf(t), h = crumbs([['#/', '资源森林'], ['#/think', '思考'], t.title]);
+    var T = thinkTopics(), i = T.indexOf(t), h = crumbs([['#/', '资源森林'], ['#/reads', '推荐阅读'], t.title]);
     h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(t.title) + '</h1><div class="page-sub">' + esc(t.teaser || '') + '</div></div></header>';
     h += '<div class="qa">' + (t.qa || []).map(function (x, k) {
       return '<div class="qa-item"><div class="num">Q' + (k + 1) + '</div><div><h3 class="q">' + esc(x.q) + '</h3><p class="a">' + esc(x.a) + '</p></div></div>';
@@ -547,7 +542,6 @@
     if (activeRepo) state.open[activeRepo] = true;
     var h = '<div class="tree"><div class="tree-row"><a class="tree-root' + (rt.view === 'home' ? ' active' : '') + '" href="#/"><span class="lbl">资源森林</span><span class="cnt">' + D.repos.length + ' 仓库</span></a></div>';
     h += '<div class="tree-row"><a class="tree-repo' + (rt.view === 'preface' ? ' active' : '') + '" href="#/preface"><span class="lbl">序言</span></a></div>';
-    h += '<div class="tree-row"><a class="tree-repo' + (rt.view === 'think' ? ' active' : '') + '" href="#/think"><span class="lbl">思考</span></a></div>';
     h += '<div class="tree-section">学科仓库</div>';
     D.repos.forEach(function (r, i) {
       var open = !!state.open[r.id];
@@ -648,13 +642,6 @@
         if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
         return;
       }
-      var more = e.target.closest('.excerpt-more');   // 思想荟萃：展开 / 收起全文
-      if (more) {
-        var body = more.parentElement.querySelector('.excerpt-body');
-        body.classList.toggle('clamp');
-        more.textContent = body.classList.contains('clamp') ? '展开全文' : '收起';
-        return;
-      }
       var dir = e.target.closest('.dir');
       if (dir && !e.target.closest('a')) {
         var path = dir.dataset.dir, open = dir.classList.toggle('open');
@@ -717,12 +704,24 @@
     });
   }
 
+  /* 右侧悬浮栏：其他高校手册索引（nav/site.json 的 otherSchools） */
+  function renderFloatIndex() {
+    var el = $('#float-index'), list = (D.site && D.site.otherSchools) || [];
+    if (!el || !list.length) return;
+    el.innerHTML = '<button type="button" class="fi-tab" id="fi-tab" aria-expanded="false" aria-controls="fi-panel">其他高校手册</button>' +
+      '<div class="fi-panel" id="fi-panel"><div class="fi-title">其他高校手册</div>' +
+      list.map(function (x) { return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a>'; }).join('') +
+      '<div class="fi-hint">点击在新标签页打开</div></div>';
+    var tab = $('#fi-tab');
+    tab.addEventListener('click', function () { var open = el.classList.toggle('open'); tab.setAttribute('aria-expanded', String(open)); });
+  }
   /* ------------------------------------------------------------------ 启动 */
   function init() {
     $('#menu-btn').innerHTML = icon('menu'); $('#search-icon').innerHTML = icon('search');
     $('#settings-btn').textContent = '设置';
     $('#accel-input').value = state.accel;
     updateThemeBtn(); updatePresets();
+    renderFloatIndex();
     bind(); route();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
