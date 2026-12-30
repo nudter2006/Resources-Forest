@@ -129,6 +129,7 @@
     if ((m = h.match(/^#\/course\/([^/]+)\/([^?]+)(?:\?f=(.+))?$/))) return { view: 'course', id: dec(m[1]), name: dec(m[2]), focus: m[3] ? dec(m[3]) : null };
     if ((m = h.match(/^#\/repo\/([^/?]+)/))) return { view: 'repo', id: dec(m[1]) };
     if (h.indexOf('#/preface') === 0) return { view: 'preface' };                                           // 序言
+    if ((m = h.match(/^#\/think(?:\/([^/?]+))?/))) return { view: 'think', id: m[1] ? dec(m[1]) : null };     // 思考：卡片列表 / 某个话题的问答
     if ((m = h.match(/^#\/about(?:\?sec=([^&]+))?/))) return { view: 'about', sec: m[1] ? dec(m[1]) : null };   // #/about?sec=join → 定位到“参与”
     if ((m = h.match(/^#\/reads(?:\?n=(\d+))?/))) return { view: 'reads', n: m[1] ? +m[1] : null };                  // #/reads?n=2 → 定位到第 2 篇
     if (h.indexOf('#/search') === 0) {
@@ -160,6 +161,11 @@
     else if (rt.view === 'repo') { main.innerHTML = viewRepo(rt.repo); title = rt.repo.title + ' · ' + title; }
     else if (rt.view === 'course') { main.innerHTML = viewCourse(rt.repo, rt.course); title = rt.course.name + ' · ' + title; focusFile(rt.focus); }
     else if (rt.view === 'preface') { main.innerHTML = viewPreface(); title = '序言 · ' + title; }
+    else if (rt.view === 'think') {
+      var t = thinkTopic(rt.id);
+      if (rt.id && !t) main.innerHTML = viewNotFound(); else main.innerHTML = rt.id ? viewThinkTopic(t) : viewThink();
+      title = (rt.id && t ? t.title : '思考') + ' · ' + title;
+    }
     else if (rt.view === 'about') { main.innerHTML = viewAbout(); title = '关于 · ' + title; }
     else if (rt.view === 'reads') { main.innerHTML = viewReads(); title = '思想荟萃 · ' + title; initExcerpts(); }
     else if (rt.view === 'search') { main.innerHTML = viewSearch(rt.q); title = '搜索' + (rt.q ? '：' + rt.q : '') + ' · ' + title; }
@@ -409,7 +415,7 @@
       }).join('') + '</div>';
       if (S.quote) h += '<blockquote class="quote-block"><p>' + esc(S.quote) + '</p></blockquote>';
     }
-    h += '<p class="muted" style="margin-top:22px;font-size:14px">更长的思考见 <a href="#/reads">推荐阅读</a>；如何参与见 <a href="#/about">关于 / 贡献指南</a>。</p>';
+    h += '<p class="muted" style="margin-top:22px;font-size:14px">继续想：<a href="#/think">思考</a> · <a href="#/reads">推荐阅读</a>；如何参与：<a href="#/about">关于 / 贡献指南</a>。</p>';
     return h;
   }
   /* 关于：时间线、贡献指南、组织结构、参与、贡献者（序言与认知分享分别独立成页） */
@@ -433,6 +439,27 @@
     h += sectionHead('', '生存手册 · 三篇', '来自《上海交通大学生存手册》');
     h += recommendationsHtml();
     (D.about.sections || []).forEach(function (s) { if (/认知|分享/.test(s.title)) h += '<div class="prose"><h2>' + esc(s.title.trim()) + '</h2>' + s.html + '</div>'; });
+    return h;
+  }
+  /* 思考：卡片式问题列表（nav/site.json 的 think）→ 点卡片进入问答 */
+  function thinkTopics() { return (D.site && D.site.think) || []; }
+  function thinkTopic(id) { return thinkTopics().filter(function (t) { return t.id === id; })[0] || null; }
+  function viewThink() {
+    var T = thinkTopics(), h = crumbs([['#/', '资源森林'], '思考']);
+    h += '<header class="page-head"><div class="page-head-main"><h1>思考</h1><div class="page-sub">几个值得想清楚的问题 · ' + T.length + ' 个话题</div></div></header>';
+    h += '<div class="repo-grid think-grid">' + T.map(function (t, i) {
+      return '<a class="tile think-card" href="#/think/' + encodeURIComponent(t.id) + '"><div class="tile-name">' + (i + 1) + '. ' + esc(t.title) + '</div><div class="tile-meta">' + esc(t.teaser || '') + '</div><div class="tile-meta">' + (t.qa || []).length + ' 个问题 →</div></a>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function viewThinkTopic(t) {
+    var T = thinkTopics(), i = T.indexOf(t), h = crumbs([['#/', '资源森林'], ['#/think', '思考'], t.title]);
+    h += '<header class="page-head"><div class="page-head-main"><h1>' + esc(t.title) + '</h1><div class="page-sub">' + esc(t.teaser || '') + '</div></div></header>';
+    h += '<div class="qa">' + (t.qa || []).map(function (x, k) {
+      return '<div class="qa-item"><div class="num">Q' + (k + 1) + '</div><div><h3 class="q">' + esc(x.q) + '</h3><p class="a">' + esc(x.a) + '</p></div></div>';
+    }).join('') + '</div>';
+    var nxt = T[(i + 1) % T.length];
+    if (nxt) h += '<p class="muted" style="margin-top:22px;font-size:14px">下一个话题：<a href="#/think/' + encodeURIComponent(nxt.id) + '">' + esc(nxt.title) + ' →</a></p>';
     return h;
   }
   function viewNotFound() {
@@ -520,6 +547,7 @@
     if (activeRepo) state.open[activeRepo] = true;
     var h = '<div class="tree"><div class="tree-row"><a class="tree-root' + (rt.view === 'home' ? ' active' : '') + '" href="#/"><span class="lbl">资源森林</span><span class="cnt">' + D.repos.length + ' 仓库</span></a></div>';
     h += '<div class="tree-row"><a class="tree-repo' + (rt.view === 'preface' ? ' active' : '') + '" href="#/preface"><span class="lbl">序言</span></a></div>';
+    h += '<div class="tree-row"><a class="tree-repo' + (rt.view === 'think' ? ' active' : '') + '" href="#/think"><span class="lbl">思考</span></a></div>';
     h += '<div class="tree-section">学科仓库</div>';
     D.repos.forEach(function (r, i) {
       var open = !!state.open[r.id];
